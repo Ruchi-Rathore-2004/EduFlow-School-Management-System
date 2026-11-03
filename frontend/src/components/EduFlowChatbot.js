@@ -43,7 +43,7 @@ const EduFlowChatbot = () => {
         setLoading(true);
 
         try {
-            const baseUrl = process.env.REACT_APP_BASE_URL || 'http://localhost:5000';
+            const baseUrl = process.env.REACT_APP_BASE_URL;
             const res = await fetch(`${baseUrl}/Chat`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

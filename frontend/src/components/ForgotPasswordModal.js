@@ -19,7 +19,7 @@ const ForgotPasswordModal = ({ open, onClose }) => {
         setMessage({ type: '', text: '' });
 
         try {
-            const baseUrl = process.env.REACT_APP_BASE_URL || 'http://localhost:5000';
+            const baseUrl = process.env.REACT_APP_BASE_URL;
             const res = await fetch(`${baseUrl}/ForgotPassword`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -46,7 +46,7 @@ const ForgotPasswordModal = ({ open, onClose }) => {
         setMessage({ type: '', text: '' });
 
         try {
-            const baseUrl = process.env.REACT_APP_BASE_URL || 'http://localhost:5000';
+            const baseUrl = process.env.REACT_APP_BASE_URL;
             const res = await fetch(`${baseUrl}/ResetPassword`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

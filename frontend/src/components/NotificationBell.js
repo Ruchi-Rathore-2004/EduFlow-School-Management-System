@@ -17,7 +17,7 @@ const NotificationBell = () => {
     const fetchNotifications = async () => {
         if (!schoolId) return;
         try {
-            const baseUrl = process.env.REACT_APP_BASE_URL || 'http://localhost:5000';
+            const baseUrl = process.env.REACT_APP_BASE_URL;
             const res = await fetch(`${baseUrl}/Notifications/${schoolId}?role=${currentRole || ''}`);
             if (res.ok) {
                 const data = await res.json();
@@ -46,7 +46,7 @@ const NotificationBell = () => {
 
     const handleMarkRead = async (id) => {
         try {
-            const baseUrl = process.env.REACT_APP_BASE_URL || 'http://localhost:5000';
+            const baseUrl = process.env.REACT_APP_BASE_URL;
             await fetch(`${baseUrl}/Notification/read/${id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },

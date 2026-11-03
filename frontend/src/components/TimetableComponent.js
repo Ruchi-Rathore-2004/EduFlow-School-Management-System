@@ -51,7 +51,7 @@ const TimetableComponent = () => {
     const fetchTimetable = async () => {
         setLoading(true);
         try {
-            const baseUrl = process.env.REACT_APP_BASE_URL || 'http://localhost:5000';
+            const baseUrl = process.env.REACT_APP_BASE_URL;
             const endpoint = classId ? `/Timetable/Class/${classId}` : `/Timetable/School/${schoolId}`;
             const res = await fetch(`${baseUrl}${endpoint}`);
             if (res.ok) {
@@ -77,7 +77,7 @@ const TimetableComponent = () => {
         if (!selectedClass || !selectedSubject || !selectedDay || !timeSlot) return;
 
         try {
-            const baseUrl = process.env.REACT_APP_BASE_URL || 'http://localhost:5000';
+            const baseUrl = process.env.REACT_APP_BASE_URL;
             const res = await fetch(`${baseUrl}/Timetable`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -102,7 +102,7 @@ const TimetableComponent = () => {
 
     const handleDelete = async (id) => {
         try {
-            const baseUrl = process.env.REACT_APP_BASE_URL || 'http://localhost:5000';
+            const baseUrl = process.env.REACT_APP_BASE_URL;
             await fetch(`${baseUrl}/Timetable/${id}`, { method: 'DELETE' });
             setTimetable(prev => prev.filter(t => t._id !== id));
         } catch (err) {
