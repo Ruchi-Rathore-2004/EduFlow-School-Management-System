@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from "react";
-import { Box, Button, CircularProgress, Stack, TextField, Paper, Typography } from "@mui/material";
+import { Box, Button, CircularProgress, Stack, TextField, Paper, Typography, useTheme, alpha } from "@mui/material";
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { addStuff } from '../../../redux/userRelated/userHandle';
 import { underControl } from '../../../redux/userRelated/userSlice';
-import { BlueButton } from "../../../components/buttonStyles";
 import Popup from "../../../components/Popup";
-import ClassIcon from '@mui/icons-material/Class';
+import ClassOutlinedIcon from '@mui/icons-material/ClassOutlined';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 
 const AddClass = () => {
+    const theme = useTheme();
     const [sclassName, setSclassName] = useState("");
 
     const dispatch = useDispatch();
@@ -57,39 +57,40 @@ const AddClass = () => {
             <Paper
                 elevation={0}
                 sx={{
-                    maxWidth: 500,
+                    maxWidth: 480,
                     width: '100%',
-                    p: { xs: 3, sm: 5 },
+                    p: { xs: 3, sm: 4.5 },
                     borderRadius: '20px',
-                    border: '1px solid #e2e8f0',
-                    backgroundColor: '#ffffff',
+                    border: `1px solid ${theme.palette.divider}`,
+                    backgroundColor: 'background.paper',
                 }}
             >
-                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 4, textAlign: 'center' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 3.5, textAlign: 'center' }}>
                     <Box
                         sx={{
-                            width: 60,
-                            height: 60,
-                            borderRadius: '16px',
-                            background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.1) 0%, rgba(99, 102, 241, 0.05) 100%)',
+                            width: 56,
+                            height: 56,
+                            borderRadius: '14px',
+                            backgroundColor: alpha(theme.palette.primary.main, 0.1),
+                            color: 'primary.main',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                             mb: 2,
                         }}
                     >
-                        <ClassIcon sx={{ fontSize: 32, color: '#4f46e5' }} />
+                        <ClassOutlinedIcon sx={{ fontSize: 28 }} />
                     </Box>
-                    <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                    <Typography variant="h5" sx={{ fontWeight: 700, color: 'text.primary' }}>
                         Create New Class
                     </Typography>
-                    <Typography variant="body2" sx={{ color: '#64748b', mt: 0.5 }}>
-                        Enter the class or grade name (e.g. "Class 10-A" or "Grade 9").
+                    <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+                        Enter the grade or section name (e.g., "Class 10 - A").
                     </Typography>
                 </Box>
 
                 <form onSubmit={submitHandler}>
-                    <Stack spacing={3}>
+                    <Stack spacing={2.5}>
                         <TextField
                             label="Class Name"
                             placeholder="e.g. Class 10 - Science"
@@ -100,22 +101,22 @@ const AddClass = () => {
                             required
                             autoFocus
                         />
-                        <BlueButton
+                        <Button
                             fullWidth
                             size="large"
                             variant="contained"
                             type="submit"
                             disabled={loader}
-                            sx={{ py: 1.4, fontSize: '0.95rem' }}
+                            sx={{ py: 1.3 }}
                         >
-                            {loader ? <CircularProgress size={24} color="inherit" /> : "Create Class"}
-                        </BlueButton>
+                            {loader ? <CircularProgress size={22} color="inherit" /> : "Create Class"}
+                        </Button>
 
                         <Button
                             variant="outlined"
-                            startIcon={<ArrowBackIcon />}
+                            color="inherit"
+                            startIcon={<ArrowBackIcon fontSize="small" />}
                             onClick={() => navigate(-1)}
-                            sx={{ borderRadius: '10px', color: '#64748b', borderColor: '#cbd5e1' }}
                         >
                             Back to Classes
                         </Button>

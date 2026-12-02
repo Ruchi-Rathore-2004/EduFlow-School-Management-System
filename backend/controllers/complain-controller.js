@@ -6,7 +6,7 @@ const complainCreate = async (req, res) => {
         const result = await complain.save()
         res.send(result)
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -19,7 +19,7 @@ const complainList = async (req, res) => {
             res.send({ message: "No complains found" });
         }
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 

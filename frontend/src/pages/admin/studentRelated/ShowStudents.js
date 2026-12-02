@@ -1,30 +1,25 @@
-import { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from "react-router-dom";
 import { getAllStudents } from '../../../redux/studentRelated/studentHandle';
 import {
-    Paper, Box, IconButton, Typography, CircularProgress
+    Paper, Box, IconButton, Button, ButtonGroup, ClickAwayListener, Grow, Popper, MenuItem, MenuList, Tooltip, useTheme
 } from '@mui/material';
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
-import PeopleIcon from '@mui/icons-material/People';
+import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
 import AddIcon from '@mui/icons-material/Add';
-import { BlackButton, BlueButton, GreenButton } from '../../../components/buttonStyles';
-import TableTemplate from '../../../components/TableTemplate';
 import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
-import SpeedDialTemplate from '../../../components/SpeedDialTemplate';
-
-import * as React from 'react';
-import Button from '@mui/material/Button';
-import ButtonGroup from '@mui/material/ButtonGroup';
 import { KeyboardArrowUp, KeyboardArrowDown } from '@mui/icons-material';
-import ClickAwayListener from '@mui/material/ClickAwayListener';
-import Grow from '@mui/material/Grow';
-import Popper from '@mui/material/Popper';
-import MenuItem from '@mui/material/MenuItem';
-import MenuList from '@mui/material/MenuList';
+import { BlackButton, BlueButton } from '../../../components/buttonStyles';
+import TableTemplate from '../../../components/TableTemplate';
+import SpeedDialTemplate from '../../../components/SpeedDialTemplate';
 import Popup from '../../../components/Popup';
+import PageHeader from '../../../components/ui/PageHeader';
+import EmptyState from '../../../components/ui/EmptyState';
+import LoadingState from '../../../components/ui/LoadingState';
 
 const ShowStudents = () => {
+    const theme = useTheme();
     const navigate = useNavigate();
     const dispatch = useDispatch();
     const { studentsList, loading, error, response } = useSelector((state) => state.student);
@@ -40,10 +35,10 @@ const ShowStudents = () => {
         console.log(error);
     }
 
-    const [showPopup, setShowPopup] = React.useState(false);
-    const [message, setMessage] = React.useState("");
+    const [showPopup, setShowPopup] = useState(false);
+    const [message, setMessage] = useState("");
 
-    const deleteHandler = (deleteID, address) => {
+    const deleteHandler = () => {
         setMessage("Sorry, the delete functionality is restricted in demo mode.");
         setShowPopup(true);
     };
@@ -54,35 +49,26 @@ const ShowStudents = () => {
         { id: 'sclassName', label: 'Class / Grade', minWidth: 150 },
     ];
 
-    const studentRows = Array.isArray(studentsList) && studentsList.length > 0 ? studentsList.map((student) => {
-        return {
-            name: student.name,
-            rollNum: student.rollNum,
-            sclassName: student.sclassName?.sclassName || 'N/A',
-            id: student._id,
-        };
-    }) : [];
+    const studentRows = Array.isArray(studentsList) && studentsList.length > 0 ? studentsList.map((student) => ({
+        name: student.name,
+        rollNum: student.rollNum,
+        sclassName: student.sclassName?.sclassName || 'N/A',
+        id: student._id,
+    })) : [];
 
     const StudentButtonHaver = ({ row }) => {
         const options = ['Take Attendance', 'Provide Marks'];
 
-        const [open, setOpen] = React.useState(false);
+        const [open, setOpen] = useState(false);
         const anchorRef = React.useRef(null);
-        const [selectedIndex, setSelectedIndex] = React.useState(0);
+        const [selectedIndex, setSelectedIndex] = useState(0);
 
         const handleClick = () => {
             if (selectedIndex === 0) {
-                handleAttendance();
+                navigate("/Admin/students/student/attendance/" + row.id);
             } else if (selectedIndex === 1) {
-                handleMarks();
+                navigate("/Admin/students/student/marks/" + row.id);
             }
-        };
-
-        const handleAttendance = () => {
-            navigate("/Admin/students/student/attendance/" + row.id);
-        };
-        const handleMarks = () => {
-            navigate("/Admin/students/student/marks/" + row.id);
         };
 
         const handleMenuItemClick = (event, index) => {
@@ -90,77 +76,69 @@ const ShowStudents = () => {
             setOpen(false);
         };
 
-        const handleToggle = () => {
-            setOpen((prevOpen) => !prevOpen);
-        };
-
         const handleClose = (event) => {
-            if (anchorRef.current && anchorRef.current.contains(event.target)) {
-                return;
-            }
+            if (anchorRef.current && anchorRef.current.contains(event.target)) return;
             setOpen(false);
         };
 
         return (
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
-                <IconButton onClick={() => deleteHandler(row.id, "Student")} size="small" sx={{ color: '#ef4444' }}>
-                    <PersonRemoveIcon fontSize="small" />
-                </IconButton>
-
-                <BlueButton variant="contained" size="small"
-                    onClick={() => navigate("/Admin/students/student/" + row.id)}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, flexWrap: 'wrap' }}>
+                <BlueButton
+                    variant="contained"
+                    size="small"
+                    onClick={() => navigate("/Admin/students/student/" + row.id)}
+                >
                     View Profile
                 </BlueButton>
 
-                <React.Fragment>
-                    <ButtonGroup variant="contained" ref={anchorRef} size="small">
-                        <Button onClick={handleClick} sx={{ fontSize: '0.75rem', textTransform: 'none', py: 0.4 }}>
-                            {options[selectedIndex]}
-                        </Button>
-                        <BlackButton
-                            size="small"
-                            onClick={handleToggle}
-                            sx={{ px: 0.5 }}
+                <ButtonGroup variant="contained" ref={anchorRef} size="small" sx={{ boxShadow: 'none' }}>
+                    <Button onClick={handleClick} sx={{ fontSize: '0.75rem', py: 0.5, px: 1.25 }}>
+                        {options[selectedIndex]}
+                    </Button>
+                    <BlackButton size="small" onClick={() => setOpen((prev) => !prev)} sx={{ px: 0.5, minWidth: 28 }}>
+                        {open ? <KeyboardArrowUp fontSize="small" /> : <KeyboardArrowDown fontSize="small" />}
+                    </BlackButton>
+                </ButtonGroup>
+
+                <Popper sx={{ zIndex: 10 }} open={open} anchorEl={anchorRef.current} transition disablePortal>
+                    {({ TransitionProps, placement }) => (
+                        <Grow
+                            {...TransitionProps}
+                            style={{ transformOrigin: placement === 'bottom' ? 'center top' : 'center bottom' }}
                         >
-                            {open ? <KeyboardArrowUp fontSize="small" /> : <KeyboardArrowDown fontSize="small" />}
-                        </BlackButton>
-                    </ButtonGroup>
-                    <Popper
-                        sx={{ zIndex: 1 }}
-                        open={open}
-                        anchorEl={anchorRef.current}
-                        role={undefined}
-                        transition
-                        disablePortal
-                    >
-                        {({ TransitionProps, placement }) => (
-                            <Grow
-                                {...TransitionProps}
-                                style={{
-                                    transformOrigin:
-                                        placement === 'bottom' ? 'center top' : 'center bottom',
+                            <Paper
+                                elevation={0}
+                                sx={{
+                                    mt: 0.5,
+                                    borderRadius: '10px',
+                                    border: `1px solid ${theme.palette.divider}`,
+                                    boxShadow: '0 8px 24px rgba(15, 23, 42, 0.14)',
                                 }}
                             >
-                                <Paper elevation={4} sx={{ borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                                    <ClickAwayListener onClickAway={handleClose}>
-                                        <MenuList id="split-button-menu" autoFocusItem>
-                                            {options.map((option, index) => (
-                                                <MenuItem
-                                                    key={option}
-                                                    selected={index === selectedIndex}
-                                                    onClick={(event) => handleMenuItemClick(event, index)}
-                                                    sx={{ fontSize: '0.825rem', py: 0.8 }}
-                                                >
-                                                    {option}
-                                                </MenuItem>
-                                            ))}
-                                        </MenuList>
-                                    </ClickAwayListener>
-                                </Paper>
-                            </Grow>
-                        )}
-                    </Popper>
-                </React.Fragment>
+                                <ClickAwayListener onClickAway={handleClose}>
+                                    <MenuList autoFocusItem>
+                                        {options.map((option, index) => (
+                                            <MenuItem
+                                                key={option}
+                                                selected={index === selectedIndex}
+                                                onClick={(event) => handleMenuItemClick(event, index)}
+                                                sx={{ fontSize: '0.825rem', py: 0.8 }}
+                                            >
+                                                {option}
+                                            </MenuItem>
+                                        ))}
+                                    </MenuList>
+                                </ClickAwayListener>
+                            </Paper>
+                        </Grow>
+                    )}
+                </Popper>
+
+                <Tooltip title="Remove student">
+                    <IconButton onClick={deleteHandler} size="small" sx={{ color: 'error.main' }}>
+                        <PersonRemoveIcon fontSize="small" />
+                    </IconButton>
+                </Tooltip>
             </Box>
         );
     };
@@ -172,78 +150,39 @@ const ShowStudents = () => {
         },
         {
             icon: <PersonRemoveIcon color="error" />, name: 'Delete All Students',
-            action: () => deleteHandler(currentUser._id, "Students")
+            action: deleteHandler
         },
     ];
 
     return (
         <Box sx={{ pb: 4 }}>
-            {/* Page Header */}
-            <Paper
-                elevation={0}
-                sx={{
-                    p: 3,
-                    mb: 3,
-                    borderRadius: '16px',
-                    border: '1px solid #e2e8f0',
-                    backgroundColor: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                }}
-            >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Box sx={{ width: 44, height: 44, borderRadius: '12px', background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.1) 0%, rgba(99, 102, 241, 0.05) 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <PeopleIcon sx={{ color: '#4f46e5' }} />
-                    </Box>
-                    <Box>
-                        <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a' }}>
-                            Student Roster
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: '#64748b' }}>
-                            Enrolled student directory, attendance management, and exam mark entries.
-                        </Typography>
-                    </Box>
-                </Box>
-
-                <GreenButton variant="contained" startIcon={<AddIcon />} onClick={() => navigate("/Admin/addstudents")}>
-                    Add New Student
-                </GreenButton>
-            </Paper>
+            <PageHeader
+                title="Student Roster"
+                subtitle="Enrolled student directory, attendance tracking, and exam mark entries."
+                icon={<PeopleOutlinedIcon />}
+                actions={
+                    <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate("/Admin/addstudents")}>
+                        Add New Student
+                    </Button>
+                }
+            />
 
             {loading ? (
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 8, gap: 2 }}>
-                    <CircularProgress size={32} />
-                    <Typography variant="body1" sx={{ color: '#64748b', fontWeight: 600 }}>Loading Student Roster...</Typography>
-                </Box>
+                <LoadingState variant="table" rows={5} />
             ) : response || studentRows.length === 0 ? (
-                <Paper
-                    elevation={0}
-                    sx={{
-                        p: 6,
-                        textAlign: 'center',
-                        borderRadius: '16px',
-                        border: '1px border-dashed #cbd5e1',
-                        backgroundColor: '#ffffff',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                    }}
-                >
-                    <PeopleIcon sx={{ fontSize: 48, color: '#94a3b8', mb: 1.5 }} />
-                    <Typography variant="h6" sx={{ fontWeight: 700, color: '#334155' }}>
-                        No Students Enrolled Yet
-                    </Typography>
-                    <Typography variant="body2" sx={{ color: '#64748b', mt: 0.5, mb: 3 }}>
-                        Add students to your classes to begin tracking attendance and performance.
-                    </Typography>
-                    <GreenButton variant="contained" startIcon={<AddIcon />} onClick={() => navigate("/Admin/addstudents")}>
-                        Add First Student
-                    </GreenButton>
-                </Paper>
+                <EmptyState
+                    icon={<PeopleOutlinedIcon fontSize="large" />}
+                    title="No Students Enrolled Yet"
+                    description="Add students to your classes to begin tracking attendance and exam performance."
+                    action={
+                        <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate("/Admin/addstudents")}>
+                            Add First Student
+                        </Button>
+                    }
+                />
             ) : (
                 <>
-                    <TableTemplate buttonHaver={StudentButtonHaver} columns={studentColumns} rows={studentRows} />
+                    <TableTemplate buttonHaver={StudentButtonHaver} columns={studentColumns} rows={studentRows} title="Student Directory" />
                     <SpeedDialTemplate actions={actions} />
                 </>
             )}

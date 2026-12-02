@@ -1,18 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getSubjectList } from '../../redux/sclassRelated/sclassHandle';
-import { Container, Paper, Typography, Box, Button, CircularProgress } from '@mui/material';
+import { Container, Paper, Typography, Box, Button, Grid, Chip, useTheme, alpha } from '@mui/material';
 import { getUserDetails } from '../../redux/userRelated/userHandle';
 import CustomBarChart from '../../components/CustomBarChart';
 import TableTemplate from '../../components/TableTemplate';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import DescriptionIcon from '@mui/icons-material/Description';
+import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
+import GradingOutlinedIcon from '@mui/icons-material/GradingOutlined';
 import { exportToPDF, exportToExcel } from '../../utils/exportUtils';
+import PageHeader from '../../components/ui/PageHeader';
+import EmptyState from '../../components/ui/EmptyState';
+import LoadingState from '../../components/ui/LoadingState';
 
 const StudentSubjects = () => {
+    const theme = useTheme();
     const dispatch = useDispatch();
-    const { subjectsList, sclassDetails } = useSelector((state) => state.sclass);
-    const { userDetails, currentUser, loading, response, error } = useSelector((state) => state.user);
+    const { subjectsList } = useSelector((state) => state.sclass);
+    const { userDetails, currentUser, loading, error } = useSelector((state) => state.user);
 
     useEffect(() => {
         if (currentUser?._id) {
@@ -26,7 +32,7 @@ const StudentSubjects = () => {
 
     useEffect(() => {
         if (userDetails) {
-            setSubjectMarks(userDetails.examResult || []);
+            setSubjectMarks(Array.isArray(userDetails.examResult) ? userDetails.examResult : []);
         }
     }, [userDetails]);
 
@@ -41,13 +47,11 @@ const StudentSubjects = () => {
         { id: 'marks', label: 'Marks Obtained', minWidth: 120 },
     ];
 
-    const rows = Array.isArray(subjectMarks) ? subjectMarks.map((result) => ({
+    const rows = Array.isArray(subjectMarks) ? subjectMarks.map((result, idx) => ({
         subject: result.subName?.subName || 'Subject',
         marks: result.marksObtained,
-        id: result._id || Math.random(),
+        id: result._id || idx,
     })) : [];
-
-    const EmptyButtonHaver = () => null;
 
     const handleExportPDF = () => {
         exportToPDF('Exam_Results', columns, rows, 'Student_Exam_Results.pdf');
@@ -59,44 +63,109 @@ const StudentSubjects = () => {
     };
 
     return (
-        <Container maxWidth="xl" sx={{ pb: 4 }}>
+        <Container maxWidth="xl" disableGutters sx={{ pb: 4 }}>
+            <PageHeader
+                title="Subjects & Academic Marks"
+                subtitle={`Class ${currentUser?.sclassName?.sclassName || ''} curriculum, exam scores, and performance analytics.`}
+                icon={<MenuBookOutlinedIcon />}
+                actions={
+                    rows.length > 0 && (
+                        <>
+                            <Button
+                                size="small"
+                                variant="outlined"
+                                startIcon={<PictureAsPdfIcon fontSize="small" color="error" />}
+                                onClick={handleExportPDF}
+                            >
+                                PDF Report
+                            </Button>
+                            <Button
+                                size="small"
+                                variant="outlined"
+                                startIcon={<DescriptionIcon fontSize="small" color="success" />}
+                                onClick={handleExportExcel}
+                            >
+                                Excel Sheet
+                            </Button>
+                        </>
+                    )
+                }
+            />
+
             {loading ? (
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 8, gap: 2 }}>
-                    <CircularProgress size={32} />
-                    <Typography variant="body1" sx={{ color: 'text.secondary', fontWeight: 600 }}>Loading Performance & Grades...</Typography>
-                </Box>
+                <LoadingState message="Loading subjects & grades..." />
             ) : rows.length > 0 ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                    <Paper elevation={0} sx={{ p: 3, borderRadius: '16px', border: '1px solid #e2e8f0', backgroundColor: 'background.paper', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Box>
-                            <Typography variant="h6" sx={{ fontWeight: 800 }}>Student Academic Performance</Typography>
-                            <Typography variant="caption" sx={{ color: 'text.secondary' }}>View subject grades, chart analytics, and export reports.</Typography>
-                        </Box>
-                        <Box sx={{ display: 'flex', gap: 1 }}>
-                            <Button size="small" variant="outlined" startIcon={<PictureAsPdfIcon fontSize="small" color="error" />} onClick={handleExportPDF}>PDF Report</Button>
-                            <Button size="small" variant="outlined" startIcon={<DescriptionIcon fontSize="small" color="success" />} onClick={handleExportExcel}>Excel Sheet</Button>
-                        </Box>
-                    </Paper>
-
-                    <Paper elevation={0} sx={{ p: 3, borderRadius: '16px', border: '1px solid #e2e8f0', backgroundColor: 'background.paper' }}>
-                        <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 2 }}>Performance Score Bar Chart</Typography>
+                    <Paper
+                        elevation={0}
+                        sx={{
+                            p: 3,
+                            borderRadius: '16px',
+                            border: `1px solid ${theme.palette.divider}`,
+                            backgroundColor: 'background.paper',
+                        }}
+                    >
+                        <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2 }}>
+                            Performance Score Distribution
+                        </Typography>
                         <CustomBarChart chartData={subjectMarks} dataKey="marksObtained" />
                     </Paper>
 
-                    <TableTemplate buttonHaver={EmptyButtonHaver} columns={columns} rows={rows} title="Student Academic Results" />
+                    <TableTemplate showActions={false} columns={columns} rows={rows} title="Student Academic Results" />
                 </Box>
             ) : (
-                <Paper elevation={0} sx={{ p: 4, borderRadius: '16px', border: '1px solid #e2e8f0', textAlign: 'center', backgroundColor: 'background.paper' }}>
-                    <Typography variant="h6" sx={{ fontWeight: 800, mb: 1 }}>Class Curriculum & Enrolled Subjects</Typography>
-                    <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
-                        No exam marks have been posted yet by your faculty.
-                    </Typography>
-                    {Array.isArray(subjectsList) && subjectsList.map((sub, idx) => (
-                        <Paper key={idx} elevation={0} sx={{ p: 1.5, my: 1, backgroundColor: 'rgba(99, 102, 241, 0.05)', borderRadius: '10px' }}>
-                            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{sub.subName} ({sub.subCode})</Typography>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    <EmptyState
+                        compact
+                        icon={<GradingOutlinedIcon />}
+                        title="No Exam Marks Published Yet"
+                        description="Your faculty has not posted exam scores yet. Your enrolled class subjects are listed below."
+                    />
+
+                    {Array.isArray(subjectsList) && subjectsList.length > 0 && (
+                        <Paper
+                            elevation={0}
+                            sx={{
+                                p: 3,
+                                borderRadius: '16px',
+                                border: `1px solid ${theme.palette.divider}`,
+                                backgroundColor: 'background.paper',
+                            }}
+                        >
+                            <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2 }}>
+                                Enrolled Curriculum Subjects
+                            </Typography>
+                            <Grid container spacing={2}>
+                                {subjectsList.map((sub, idx) => (
+                                    <Grid item xs={12} sm={6} md={4} key={sub._id || idx}>
+                                        <Paper
+                                            elevation={0}
+                                            sx={{
+                                                p: 2,
+                                                borderRadius: '12px',
+                                                border: `1px solid ${theme.palette.divider}`,
+                                                backgroundColor: alpha(theme.palette.primary.main, 0.04),
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                alignItems: 'center',
+                                            }}
+                                        >
+                                            <Box>
+                                                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                                                    {sub.subName}
+                                                </Typography>
+                                                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                                                    Code: {sub.subCode}
+                                                </Typography>
+                                            </Box>
+                                            <Chip label={`${sub.sessions || 0} sessions`} size="small" variant="outlined" />
+                                        </Paper>
+                                    </Grid>
+                                ))}
+                            </Grid>
                         </Paper>
-                    ))}
-                </Paper>
+                    )}
+                </Box>
             )}
         </Container>
     );

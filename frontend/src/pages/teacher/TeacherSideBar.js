@@ -1,91 +1,67 @@
 import * as React from 'react';
-import { Divider, ListItemButton, ListItemIcon, ListItemText, ListSubheader, Box } from '@mui/material';
-import { Link, useLocation } from 'react-router-dom';
-
-import DashboardIcon from '@mui/icons-material/Dashboard';
+import { Divider, Box } from '@mui/material';
+import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import ExitToAppIcon from "@mui/icons-material/ExitToApp";
 import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
-import AnnouncementOutlinedIcon from '@mui/icons-material/AnnouncementOutlined';
+import FeedbackOutlinedIcon from '@mui/icons-material/FeedbackOutlined';
 import ClassOutlinedIcon from '@mui/icons-material/ClassOutlined';
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import { SidebarNavItem, SidebarSectionLabel } from '../../components/ui/SidebarNav';
 
-const TeacherSideBar = () => {
-    const location = useLocation();
-
-    const getItemStyle = (path, exact = false) => {
-        const isActive = exact ? location.pathname === path : location.pathname.startsWith(path);
-        return {
-            my: 0.5,
-            mx: 1,
-            borderRadius: '10px',
-            backgroundColor: isActive ? 'rgba(99, 102, 241, 0.15)' : 'transparent',
-            color: isActive ? '#818cf8' : '#94a3b8',
-            borderLeft: isActive ? '3px solid #6366f1' : '3px solid transparent',
-            '&:hover': {
-                backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                color: '#ffffff',
-            },
-        };
-    };
-
-    const getIconColor = (path, exact = false) => {
-        const isActive = exact ? location.pathname === path : location.pathname.startsWith(path);
-        return isActive ? '#818cf8' : '#94a3b8';
-    };
-
+const TeacherSideBar = ({ collapsed = false, onNavigate }) => {
     return (
-        <Box sx={{ py: 1 }}>
-            <ListSubheader component="div" sx={{ backgroundColor: 'transparent', color: '#64748b', fontWeight: 700, fontSize: '0.68rem', letterSpacing: '0.08em', textTransform: 'uppercase', px: 3, py: 1 }}>
-                Faculty Portal
-            </ListSubheader>
+        <Box sx={{ py: 1.5 }}>
+            <SidebarSectionLabel label="Faculty Portal" collapsed={collapsed} />
 
-            <ListItemButton component={Link} to="/" sx={getItemStyle("/", true)}>
-                <ListItemIcon sx={{ minWidth: 40, color: getIconColor("/", true) }}>
-                    <DashboardIcon />
-                </ListItemIcon>
-                <ListItemText primary="Dashboard" primaryTypographyProps={{ fontSize: '0.9rem', fontWeight: 600 }} />
-            </ListItemButton>
+            <SidebarNavItem
+                to="/"
+                label="Dashboard"
+                icon={<DashboardOutlinedIcon />}
+                matchPaths={['/', '/Teacher/dashboard']}
+                collapsed={collapsed}
+                onNavigate={onNavigate}
+            />
+            <SidebarNavItem
+                to="/Teacher/class"
+                label="Class Roster"
+                icon={<ClassOutlinedIcon />}
+                matchPaths={['/Teacher/class']}
+                collapsed={collapsed}
+                onNavigate={onNavigate}
+            />
+            <SidebarNavItem
+                to="/Teacher/timetable"
+                label="Timetable"
+                icon={<CalendarMonthOutlinedIcon />}
+                collapsed={collapsed}
+                onNavigate={onNavigate}
+            />
+            <SidebarNavItem
+                to="/Teacher/complain"
+                label="Feedback & Issues"
+                icon={<FeedbackOutlinedIcon />}
+                collapsed={collapsed}
+                onNavigate={onNavigate}
+            />
 
-            <ListItemButton component={Link} to="/Teacher/class" sx={getItemStyle("/Teacher/class")}>
-                <ListItemIcon sx={{ minWidth: 40, color: getIconColor("/Teacher/class") }}>
-                    <ClassOutlinedIcon />
-                </ListItemIcon>
-                <ListItemText primary="Class Roster" primaryTypographyProps={{ fontSize: '0.9rem', fontWeight: 600 }} />
-            </ListItemButton>
+            <Divider sx={{ my: 1.5, borderColor: 'rgba(148, 163, 184, 0.12)' }} />
+            <SidebarSectionLabel label="Account" collapsed={collapsed} />
 
-            <ListItemButton component={Link} to="/Teacher/timetable" sx={getItemStyle("/Teacher/timetable")}>
-                <ListItemIcon sx={{ minWidth: 40, color: getIconColor("/Teacher/timetable") }}>
-                    <CalendarMonthIcon />
-                </ListItemIcon>
-                <ListItemText primary="Timetable" primaryTypographyProps={{ fontSize: '0.9rem', fontWeight: 600 }} />
-            </ListItemButton>
-
-            <ListItemButton component={Link} to="/Teacher/complain" sx={getItemStyle("/Teacher/complain")}>
-                <ListItemIcon sx={{ minWidth: 40, color: getIconColor("/Teacher/complain") }}>
-                    <AnnouncementOutlinedIcon />
-                </ListItemIcon>
-                <ListItemText primary="Complaints" primaryTypographyProps={{ fontSize: '0.9rem', fontWeight: 600 }} />
-            </ListItemButton>
-
-            <Divider sx={{ my: 1.5, borderColor: '#1e293b' }} />
-
-            <ListSubheader component="div" sx={{ backgroundColor: 'transparent', color: '#64748b', fontWeight: 700, fontSize: '0.68rem', letterSpacing: '0.08em', textTransform: 'uppercase', px: 3, py: 1 }}>
-                Account Settings
-            </ListSubheader>
-
-            <ListItemButton component={Link} to="/Teacher/profile" sx={getItemStyle("/Teacher/profile")}>
-                <ListItemIcon sx={{ minWidth: 40, color: getIconColor("/Teacher/profile") }}>
-                    <AccountCircleOutlinedIcon />
-                </ListItemIcon>
-                <ListItemText primary="Profile" primaryTypographyProps={{ fontSize: '0.9rem', fontWeight: 600 }} />
-            </ListItemButton>
-
-            <ListItemButton component={Link} to="/logout" sx={getItemStyle("/logout")}>
-                <ListItemIcon sx={{ minWidth: 40, color: '#ef4444' }}>
-                    <ExitToAppIcon />
-                </ListItemIcon>
-                <ListItemText primary="Logout" primaryTypographyProps={{ fontSize: '0.9rem', fontWeight: 600, color: '#ef4444' }} />
-            </ListItemButton>
+            <SidebarNavItem
+                to="/Teacher/profile"
+                label="Profile"
+                icon={<AccountCircleOutlinedIcon />}
+                collapsed={collapsed}
+                onNavigate={onNavigate}
+            />
+            <SidebarNavItem
+                to="/logout"
+                label="Sign Out"
+                icon={<ExitToAppIcon />}
+                danger
+                collapsed={collapsed}
+                onNavigate={onNavigate}
+            />
         </Box>
     );
 };

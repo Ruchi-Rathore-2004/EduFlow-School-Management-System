@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const studentSchema = new mongoose.Schema({
     name: {
         type: String,
-        required: true
+        required: true,
     },
     rollNum: {
         type: Number,
@@ -11,7 +11,8 @@ const studentSchema = new mongoose.Schema({
     },
     password: {
         type: String,
-        required: true
+        required: true,
+        select: false
     },
     sclassName: {
         type: mongoose.Schema.Types.ObjectId,

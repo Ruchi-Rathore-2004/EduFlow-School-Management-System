@@ -1,16 +1,18 @@
 const bcrypt = require('bcrypt');
 const Teacher = require('../models/teacherSchema.js');
 const Subject = require('../models/subjectSchema.js');
+const { issueToken, setAuthCookies } = require('../middleware/auth.js');
 
 const teacherRegister = async (req, res) => {
     const { name, email, password, role, school, teachSubject, teachSclass } = req.body;
     try {
+        req.body.email = email.trim().toLowerCase();
         const salt = await bcrypt.genSalt(10);
         const hashedPass = await bcrypt.hash(password, salt);
 
-        const teacher = new Teacher({ name, email, password: hashedPass, role, school, teachSubject, teachSclass });
+        const teacher = new Teacher({ name, email: req.body.email, password: hashedPass, role, school, teachSubject, teachSclass });
 
-        const existingTeacherByEmail = await Teacher.findOne({ email });
+        const existingTeacherByEmail = await Teacher.findOne({ email: req.body.email });
 
         if (existingTeacherByEmail) {
             res.send({ message: 'Email already exists' });
@@ -22,13 +24,14 @@ const teacherRegister = async (req, res) => {
             res.send(result);
         }
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
 const teacherLogIn = async (req, res) => {
     try {
-        let teacher = await Teacher.findOne({ email: req.body.email });
+        if (!req.body.email || !req.body.password) return res.status(400).json({ message: 'Email and password are required' });
+        let teacher = await Teacher.findOne({ email: req.body.email.trim().toLowerCase() }).select('+password');
         if (teacher) {
             const validated = await bcrypt.compare(req.body.password, teacher.password);
             if (validated) {
@@ -36,15 +39,17 @@ const teacherLogIn = async (req, res) => {
                 teacher = await teacher.populate("school", "schoolName")
                 teacher = await teacher.populate("teachSclass", "sclassName")
                 teacher.password = undefined;
-                res.send(teacher);
+                const response = teacher.toObject();
+                response.csrfToken = setAuthCookies(res, issueToken(teacher, 'Teacher'), teacher._id);
+                res.send(response);
             } else {
-                res.send({ message: "Invalid password" });
+                res.status(401).send({ message: "Invalid credentials" });
             }
         } else {
-            res.send({ message: "Teacher not found" });
+            res.status(401).send({ message: "Invalid credentials" });
         }
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -62,7 +67,7 @@ const getTeachers = async (req, res) => {
             res.send({ message: "No teachers found" });
         }
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -80,7 +85,7 @@ const getTeacherDetail = async (req, res) => {
             res.send({ message: "No teacher found" });
         }
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 }
 
@@ -90,6 +95,7 @@ const updateTeacher = async (req, res) => {
             const salt = await bcrypt.genSalt(10);
             req.body.password = await bcrypt.hash(req.body.password, salt);
         }
+        if (req.body.email) req.body.email = req.body.email.trim().toLowerCase();
         let result = await Teacher.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true })
             .populate("teachSubject", "subName sessions")
             .populate("school", "schoolName")
@@ -97,7 +103,7 @@ const updateTeacher = async (req, res) => {
         result.password = undefined;
         res.send(result);
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -114,7 +120,7 @@ const updateTeacherSubject = async (req, res) => {
 
         res.send(updatedTeacher);
     } catch (error) {
-        res.status(500).json(error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -129,7 +135,7 @@ const deleteTeacher = async (req, res) => {
 
         res.send(deletedTeacher);
     } catch (error) {
-        res.status(500).json(error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -153,7 +159,7 @@ const deleteTeachers = async (req, res) => {
 
         res.send(deletionResult);
     } catch (error) {
-        res.status(500).json(error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -177,7 +183,7 @@ const deleteTeachersByClass = async (req, res) => {
 
         res.send(deletionResult);
     } catch (error) {
-        res.status(500).json(error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -205,7 +211,7 @@ const teacherAttendance = async (req, res) => {
         const result = await teacher.save();
         return res.send(result);
     } catch (error) {
-        res.status(500).json(error)
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 

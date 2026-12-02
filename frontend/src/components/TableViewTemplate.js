@@ -1,22 +1,32 @@
 import React, { useState } from 'react';
 import { StyledTableCell, StyledTableRow } from './styles';
-import { Table, TableBody, TableContainer, TableHead, TablePagination, Paper } from '@mui/material';
+import { Table, TableBody, TableContainer, TableHead, TablePagination, Paper, useTheme } from '@mui/material';
 
-const TableViewTemplate = ({ columns, rows }) => {
+const TableViewTemplate = ({ columns, rows = [] }) => {
+    const theme = useTheme();
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(5);
 
     return (
-        <Paper elevation={0} sx={{ width: '100%', overflow: 'hidden', border: '1px solid #e2e8f0', borderRadius: '16px' }}>
-            <TableContainer sx={{ maxHeight: 540 }}>
-                <Table stickyHeader aria-label="sticky table">
+        <Paper
+            elevation={0}
+            sx={{
+                width: '100%',
+                overflow: 'hidden',
+                border: `1px solid ${theme.palette.divider}`,
+                borderRadius: '14px',
+                backgroundColor: 'background.paper',
+            }}
+        >
+            <TableContainer sx={{ maxHeight: 500 }}>
+                <Table stickyHeader aria-label="data table">
                     <TableHead>
                         <StyledTableRow>
                             {columns.map((column, index) => (
                                 <StyledTableCell
-                                    key={index}
+                                    key={column.id || index}
                                     align={column.align}
-                                    style={{ minWidth: column.minWidth, fontWeight: 700 }}
+                                    style={{ minWidth: column.minWidth }}
                                 >
                                     {column.label}
                                 </StyledTableCell>
@@ -26,13 +36,13 @@ const TableViewTemplate = ({ columns, rows }) => {
                     <TableBody>
                         {rows
                             .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                            .map((row) => {
+                            .map((row, idx) => {
                                 return (
-                                    <StyledTableRow hover role="checkbox" tabIndex={-1} key={row.id || Math.random()}>
+                                    <StyledTableRow hover role="checkbox" tabIndex={-1} key={row.id || idx}>
                                         {columns.map((column, index) => {
                                             const value = row[column.id];
                                             return (
-                                                <StyledTableCell key={index} align={column.align}>
+                                                <StyledTableCell key={column.id || index} align={column.align}>
                                                     {
                                                         column.format && typeof value === 'number'
                                                             ? column.format(value)
@@ -59,8 +69,8 @@ const TableViewTemplate = ({ columns, rows }) => {
                     setPage(0);
                 }}
                 sx={{
-                    borderTop: '1px solid #e2e8f0',
-                    color: '#64748b',
+                    borderTop: `1px solid ${theme.palette.divider}`,
+                    color: 'text.secondary',
                 }}
             />
         </Paper>

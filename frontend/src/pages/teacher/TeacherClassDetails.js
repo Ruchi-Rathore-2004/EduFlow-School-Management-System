@@ -1,64 +1,65 @@
-import { useEffect } from "react";
-import * as React from 'react';
+import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom';
 import { getClassStudents } from "../../redux/sclassRelated/sclassHandle";
-import { Paper, Box, Typography, ButtonGroup, Button, Popper, Grow, ClickAwayListener, MenuList, MenuItem } from '@mui/material';
-import { BlackButton, BlueButton} from "../../components/buttonStyles";
+import {
+    Paper, Box, ButtonGroup, Button, Popper, Grow, ClickAwayListener, MenuList, MenuItem, useTheme
+} from '@mui/material';
+import { BlackButton, BlueButton } from "../../components/buttonStyles";
 import TableTemplate from "../../components/TableTemplate";
 import { KeyboardArrowDown, KeyboardArrowUp } from "@mui/icons-material";
+import ClassOutlinedIcon from "@mui/icons-material/ClassOutlined";
+import PeopleOutlinedIcon from "@mui/icons-material/PeopleOutlined";
+import PageHeader from "../../components/ui/PageHeader";
+import EmptyState from "../../components/ui/EmptyState";
+import LoadingState from "../../components/ui/LoadingState";
 
 const TeacherClassDetails = () => {
-    const navigate = useNavigate()
+    const theme = useTheme();
+    const navigate = useNavigate();
     const dispatch = useDispatch();
     const { sclassStudents, loading, error, getresponse } = useSelector((state) => state.sclass);
 
     const { currentUser } = useSelector((state) => state.user);
-    const classID = currentUser.teachSclass?._id
-    const subjectID = currentUser.teachSubject?._id
+    const classID = currentUser?.teachSclass?._id;
+    const subjectID = currentUser?.teachSubject?._id;
 
     useEffect(() => {
-        dispatch(getClassStudents(classID));
-    }, [dispatch, classID])
+        if (classID) {
+            dispatch(getClassStudents(classID));
+        }
+    }, [dispatch, classID]);
 
     if (error) {
-        console.log(error)
+        console.log(error);
     }
 
     const studentColumns = [
-        { id: 'name', label: 'Name', minWidth: 170 },
-        { id: 'rollNum', label: 'Roll Number', minWidth: 100 },
-    ]
+        { id: 'name', label: 'Student Name', minWidth: 180 },
+        { id: 'rollNum', label: 'Roll Number', minWidth: 130 },
+    ];
 
-    const studentRows = sclassStudents.map((student) => {
-        return {
+    const studentRows = Array.isArray(sclassStudents)
+        ? sclassStudents.map((student) => ({
             name: student.name,
             rollNum: student.rollNum,
             id: student._id,
-        };
-    })
+        }))
+        : [];
 
     const StudentsButtonHaver = ({ row }) => {
         const options = ['Take Attendance', 'Provide Marks'];
 
-        const [open, setOpen] = React.useState(false);
+        const [open, setOpen] = useState(false);
         const anchorRef = React.useRef(null);
-        const [selectedIndex, setSelectedIndex] = React.useState(0);
+        const [selectedIndex, setSelectedIndex] = useState(0);
 
         const handleClick = () => {
-            console.info(`You clicked ${options[selectedIndex]}`);
             if (selectedIndex === 0) {
-                handleAttendance();
+                navigate(`/Teacher/class/student/attendance/${row.id}/${subjectID}`);
             } else if (selectedIndex === 1) {
-                handleMarks();
+                navigate(`/Teacher/class/student/marks/${row.id}/${subjectID}`);
             }
-        };
-
-        const handleAttendance = () => {
-            navigate(`/Teacher/class/student/attendance/${row.id}/${subjectID}`)
-        }
-        const handleMarks = () => {
-            navigate(`/Teacher/class/student/marks/${row.id}/${subjectID}`)
         };
 
         const handleMenuItemClick = (event, index) => {
@@ -66,112 +67,92 @@ const TeacherClassDetails = () => {
             setOpen(false);
         };
 
-        const handleToggle = () => {
-            setOpen((prevOpen) => !prevOpen);
-        };
-
         const handleClose = (event) => {
-            if (anchorRef.current && anchorRef.current.contains(event.target)) {
-                return;
-            }
-
+            if (anchorRef.current && anchorRef.current.contains(event.target)) return;
             setOpen(false);
         };
+
         return (
-            <>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <BlueButton
                     variant="contained"
-                    onClick={() =>
-                        navigate("/Teacher/class/student/" + row.id)
-                    }
+                    size="small"
+                    onClick={() => navigate("/Teacher/class/student/" + row.id)}
                 >
-                    View
+                    View Student
                 </BlueButton>
-                <React.Fragment>
-                    <ButtonGroup variant="contained" ref={anchorRef} aria-label="split button">
-                        <Button onClick={handleClick}>{options[selectedIndex]}</Button>
-                        <BlackButton
-                            size="small"
-                            aria-controls={open ? 'split-button-menu' : undefined}
-                            aria-expanded={open ? 'true' : undefined}
-                            aria-label="select merge strategy"
-                            aria-haspopup="menu"
-                            onClick={handleToggle}
+
+                <ButtonGroup variant="contained" ref={anchorRef} size="small" sx={{ boxShadow: 'none' }}>
+                    <Button onClick={handleClick} sx={{ fontSize: '0.75rem', py: 0.5, px: 1.25 }}>
+                        {options[selectedIndex]}
+                    </Button>
+                    <BlackButton size="small" onClick={() => setOpen((prev) => !prev)} sx={{ px: 0.5, minWidth: 28 }}>
+                        {open ? <KeyboardArrowUp fontSize="small" /> : <KeyboardArrowDown fontSize="small" />}
+                    </BlackButton>
+                </ButtonGroup>
+
+                <Popper sx={{ zIndex: 10 }} open={open} anchorEl={anchorRef.current} transition disablePortal>
+                    {({ TransitionProps, placement }) => (
+                        <Grow
+                            {...TransitionProps}
+                            style={{ transformOrigin: placement === 'bottom' ? 'center top' : 'center bottom' }}
                         >
-                            {open ? <KeyboardArrowUp /> : <KeyboardArrowDown />}
-                        </BlackButton>
-                    </ButtonGroup>
-                    <Popper
-                        sx={{
-                            zIndex: 1,
-                        }}
-                        open={open}
-                        anchorEl={anchorRef.current}
-                        role={undefined}
-                        transition
-                        disablePortal
-                    >
-                        {({ TransitionProps, placement }) => (
-                            <Grow
-                                {...TransitionProps}
-                                style={{
-                                    transformOrigin:
-                                        placement === 'bottom' ? 'center top' : 'center bottom',
+                            <Paper
+                                elevation={0}
+                                sx={{
+                                    mt: 0.5,
+                                    borderRadius: '10px',
+                                    border: `1px solid ${theme.palette.divider}`,
+                                    boxShadow: '0 8px 24px rgba(15, 23, 42, 0.14)',
                                 }}
                             >
-                                <Paper>
-                                    <ClickAwayListener onClickAway={handleClose}>
-                                        <MenuList id="split-button-menu" autoFocusItem>
-                                            {options.map((option, index) => (
-                                                <MenuItem
-                                                    key={option}
-                                                    disabled={index === 2}
-                                                    selected={index === selectedIndex}
-                                                    onClick={(event) => handleMenuItemClick(event, index)}
-                                                >
-                                                    {option}
-                                                </MenuItem>
-                                            ))}
-                                        </MenuList>
-                                    </ClickAwayListener>
-                                </Paper>
-                            </Grow>
-                        )}
-                    </Popper>
-                </React.Fragment>
-            </>
+                                <ClickAwayListener onClickAway={handleClose}>
+                                    <MenuList autoFocusItem>
+                                        {options.map((option, index) => (
+                                            <MenuItem
+                                                key={option}
+                                                selected={index === selectedIndex}
+                                                onClick={(event) => handleMenuItemClick(event, index)}
+                                                sx={{ fontSize: '0.825rem', py: 0.8 }}
+                                            >
+                                                {option}
+                                            </MenuItem>
+                                        ))}
+                                    </MenuList>
+                                </ClickAwayListener>
+                            </Paper>
+                        </Grow>
+                    )}
+                </Popper>
+            </Box>
         );
     };
 
     return (
-        <>
-            {loading ? (
-                <div>Loading...</div>
-            ) : (
-                <>
-                    <Typography variant="h4" align="center" gutterBottom>
-                        Class Details
-                    </Typography>
-                    {getresponse ? (
-                        <>
-                            <Box sx={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
-                                No Students Found
-                            </Box>
-                        </>
-                    ) : (
-                        <Paper sx={{ width: '100%', overflow: 'hidden' }}>
-                            <Typography variant="h5" gutterBottom>
-                                Students List:
-                            </Typography>
+        <Box sx={{ pb: 4 }}>
+            <PageHeader
+                title={`Class Roster — ${currentUser?.teachSclass?.sclassName || 'Assigned Class'}`}
+                subtitle={`Subject: ${currentUser?.teachSubject?.subName || 'N/A'} • Manage attendance and exam marks for enrolled students.`}
+                icon={<ClassOutlinedIcon />}
+            />
 
-                            {Array.isArray(sclassStudents) && sclassStudents.length > 0 &&
-                                <TableTemplate buttonHaver={StudentsButtonHaver} columns={studentColumns} rows={studentRows} />
-                            }
-                        </Paper>
-                    )}
-                </>
+            {loading ? (
+                <LoadingState variant="table" rows={5} />
+            ) : getresponse || studentRows.length === 0 ? (
+                <EmptyState
+                    icon={<PeopleOutlinedIcon fontSize="large" />}
+                    title="No Students Found in Class"
+                    description="Students enrolled in your assigned class will appear here."
+                />
+            ) : (
+                <TableTemplate
+                    buttonHaver={StudentsButtonHaver}
+                    columns={studentColumns}
+                    rows={studentRows}
+                    title={`Class ${currentUser?.teachSclass?.sclassName || ''} Roster`}
+                />
             )}
-        </>
+        </Box>
     );
 };
 

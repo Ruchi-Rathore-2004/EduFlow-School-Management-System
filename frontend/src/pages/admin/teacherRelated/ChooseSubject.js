@@ -1,106 +1,132 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Box, Table, TableBody, TableContainer, TableHead, Typography, Paper } from '@mui/material'
+import { Box, Table, TableBody, TableContainer, TableHead, Paper, Button, CircularProgress, useTheme } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getTeacherFreeClassSubjects } from '../../../redux/sclassRelated/sclassHandle';
 import { updateTeachSubject } from '../../../redux/teacherRelated/teacherHandle';
-import { GreenButton, PurpleButton } from '../../../components/buttonStyles';
+import { PurpleButton } from '../../../components/buttonStyles';
 import { StyledTableCell, StyledTableRow } from '../../../components/styles';
+import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
+import AddIcon from '@mui/icons-material/Add';
+import PageHeader from '../../../components/ui/PageHeader';
+import EmptyState from '../../../components/ui/EmptyState';
+import LoadingState from '../../../components/ui/LoadingState';
 
 const ChooseSubject = ({ situation }) => {
+    const theme = useTheme();
     const params = useParams();
-    const navigate = useNavigate()
+    const navigate = useNavigate();
     const dispatch = useDispatch();
 
     const [classID, setClassID] = useState("");
     const [teacherID, setTeacherID] = useState("");
-    const [loader, setLoader] = useState(false)
+    const [loader, setLoader] = useState(false);
 
     const { subjectsList, loading, error, response } = useSelector((state) => state.sclass);
 
     useEffect(() => {
         if (situation === "Norm") {
             setClassID(params.id);
-            const classID = params.id
-            dispatch(getTeacherFreeClassSubjects(classID));
+            dispatch(getTeacherFreeClassSubjects(params.id));
+        } else if (situation === "Teacher") {
+            const { classID: cID, teacherID: tID } = params;
+            setClassID(cID);
+            setTeacherID(tID);
+            dispatch(getTeacherFreeClassSubjects(cID));
         }
-        else if (situation === "Teacher") {
-            const { classID, teacherID } = params
-            setClassID(classID);
-            setTeacherID(teacherID);
-            dispatch(getTeacherFreeClassSubjects(classID));
-        }
-    }, [situation]);
+    }, [situation, params, dispatch]);
 
-    if (loading) {
-        return <div>Loading...</div>;
-    } else if (response) {
-        return <div>
-            <h1>Sorry all subjects have teachers assigned already</h1>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
-                <PurpleButton variant="contained"
-                    onClick={() => navigate("/Admin/addsubject/" + classID)}>
-                    Add Subjects
-                </PurpleButton>
-            </Box>
-        </div>;
-    } else if (error) {
-        console.log(error)
+    if (error) {
+        console.log(error);
     }
 
     const updateSubjectHandler = (teacherId, teachSubject) => {
-        setLoader(true)
-        dispatch(updateTeachSubject(teacherId, teachSubject))
-        navigate("/Admin/teachers")
-    }
+        setLoader(true);
+        dispatch(updateTeachSubject(teacherId, teachSubject));
+        navigate("/Admin/teachers");
+    };
 
     return (
-        <Paper sx={{ width: '100%', overflow: 'hidden' }}>
-            <Typography variant="h6" gutterBottom component="div">
-                Choose a subject
-            </Typography>
-            <>
-                <TableContainer>
-                    <Table aria-label="sclasses table">
-                        <TableHead>
-                            <StyledTableRow>
-                                <StyledTableCell></StyledTableCell>
-                                <StyledTableCell align="center">Subject Name</StyledTableCell>
-                                <StyledTableCell align="center">Subject Code</StyledTableCell>
-                                <StyledTableCell align="center">Actions</StyledTableCell>
-                            </StyledTableRow>
-                        </TableHead>
-                        <TableBody>
-                            {Array.isArray(subjectsList) && subjectsList.length > 0 && subjectsList.map((subject, index) => (
-                                <StyledTableRow key={subject._id}>
-                                    <StyledTableCell component="th" scope="row" style={{ color: "white" }}>
-                                        {index + 1}
-                                    </StyledTableCell>
-                                    <StyledTableCell align="center">{subject.subName}</StyledTableCell>
-                                    <StyledTableCell align="center">{subject.subCode}</StyledTableCell>
-                                    <StyledTableCell align="center">
-                                        {situation === "Norm" ?
-                                            <GreenButton variant="contained"
-                                                onClick={() => navigate("/Admin/teachers/addteacher/" + subject._id)}>
-                                                Choose
-                                            </GreenButton>
-                                            :
-                                            <GreenButton variant="contained" disabled={loader}
-                                                onClick={() => updateSubjectHandler(teacherID, subject._id)}>
-                                                {loader ? (
-                                                    <div className="load"></div>
-                                                ) : (
-                                                    'Choose Sub'
-                                                )}
-                                            </GreenButton>}
-                                    </StyledTableCell>
+        <Box sx={{ pb: 4 }}>
+            <PageHeader
+                showBack
+                title="Select an Available Subject"
+                subtitle="Choose an unassigned subject for this faculty member."
+                icon={<MenuBookOutlinedIcon />}
+            />
+
+            {loading ? (
+                <LoadingState variant="table" rows={4} />
+            ) : response || !Array.isArray(subjectsList) || subjectsList.length === 0 ? (
+                <EmptyState
+                    icon={<MenuBookOutlinedIcon fontSize="large" />}
+                    title="All Subjects Already Assigned"
+                    description="Every subject in this class already has an assigned teacher, or no subjects have been created yet."
+                    action={
+                        <Button
+                            variant="contained"
+                            startIcon={<AddIcon />}
+                            onClick={() => navigate("/Admin/addsubject/" + classID)}
+                        >
+                            Add New Subjects
+                        </Button>
+                    }
+                />
+            ) : (
+                <Paper
+                    elevation={0}
+                    sx={{
+                        width: '100%',
+                        overflow: 'hidden',
+                        borderRadius: '16px',
+                        border: `1px solid ${theme.palette.divider}`,
+                        backgroundColor: 'background.paper',
+                    }}
+                >
+                    <TableContainer>
+                        <Table aria-label="subjects table">
+                            <TableHead>
+                                <StyledTableRow>
+                                    <StyledTableCell>#</StyledTableCell>
+                                    <StyledTableCell>Subject Name</StyledTableCell>
+                                    <StyledTableCell>Subject Code</StyledTableCell>
+                                    <StyledTableCell align="center">Action</StyledTableCell>
                                 </StyledTableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
-            </>
-        </Paper >
+                            </TableHead>
+                            <TableBody>
+                                {subjectsList.map((subject, index) => (
+                                    <StyledTableRow hover key={subject._id}>
+                                        <StyledTableCell>{index + 1}</StyledTableCell>
+                                        <StyledTableCell sx={{ fontWeight: 600 }}>{subject.subName}</StyledTableCell>
+                                        <StyledTableCell>{subject.subCode}</StyledTableCell>
+                                        <StyledTableCell align="center">
+                                            {situation === "Norm" ? (
+                                                <PurpleButton
+                                                    variant="contained"
+                                                    size="small"
+                                                    onClick={() => navigate("/Admin/teachers/addteacher/" + subject._id)}
+                                                >
+                                                    Select Subject
+                                                </PurpleButton>
+                                            ) : (
+                                                <PurpleButton
+                                                    variant="contained"
+                                                    size="small"
+                                                    disabled={loader}
+                                                    onClick={() => updateSubjectHandler(teacherID, subject._id)}
+                                                >
+                                                    {loader ? <CircularProgress size={18} color="inherit" /> : 'Assign Subject'}
+                                                </PurpleButton>
+                                            )}
+                                        </StyledTableCell>
+                                    </StyledTableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </TableContainer>
+                </Paper>
+            )}
+        </Box>
     );
 };
 

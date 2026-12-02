@@ -1,94 +1,99 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom';
 import { getClassDetails, getClassStudents, getSubjectList } from "../../../redux/sclassRelated/sclassHandle";
-import { deleteUser } from '../../../redux/userRelated/userHandle';
+import { getAllTeachers } from "../../../redux/teacherRelated/teacherHandle";
 import {
-    Box, Container, Typography, Tab, IconButton
+    Box, Tab, IconButton, Paper, Grid, Button, Tooltip, useTheme
 } from '@mui/material';
 import TabContext from '@mui/lab/TabContext';
 import TabList from '@mui/lab/TabList';
 import TabPanel from '@mui/lab/TabPanel';
-import { resetSubjects } from "../../../redux/sclassRelated/sclassSlice";
-import { BlueButton, GreenButton, PurpleButton } from "../../../components/buttonStyles";
+import { BlueButton, PurpleButton } from "../../../components/buttonStyles";
 import TableTemplate from "../../../components/TableTemplate";
 import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
 import SpeedDialTemplate from "../../../components/SpeedDialTemplate";
 import Popup from "../../../components/Popup";
-import DeleteIcon from "@mui/icons-material/Delete";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import PostAddIcon from '@mui/icons-material/PostAdd';
+import ClassOutlinedIcon from '@mui/icons-material/ClassOutlined';
+import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
+import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
+import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
+import PageHeader from "../../../components/ui/PageHeader";
+import StatCard from "../../../components/ui/StatCard";
+import EmptyState from "../../../components/ui/EmptyState";
+import LoadingState from "../../../components/ui/LoadingState";
 
 const ClassDetails = () => {
-    const params = useParams()
-    const navigate = useNavigate()
+    const theme = useTheme();
+    const params = useParams();
+    const navigate = useNavigate();
     const dispatch = useDispatch();
     const { subjectsList, sclassStudents, sclassDetails, loading, error, response, getresponse } = useSelector((state) => state.sclass);
+    const { teachersList } = useSelector((state) => state.teacher);
+    const { currentUser } = useSelector((state) => state.user);
 
-    const classID = params.id
+    const classID = params.id;
 
     useEffect(() => {
         dispatch(getClassDetails(classID, "Sclass"));
-        dispatch(getSubjectList(classID, "ClassSubjects"))
+        dispatch(getSubjectList(classID, "ClassSubjects"));
         dispatch(getClassStudents(classID));
-    }, [dispatch, classID])
+        if (currentUser?._id) {
+            dispatch(getAllTeachers(currentUser._id));
+        }
+    }, [dispatch, classID, currentUser?._id]);
 
     if (error) {
-        console.log(error)
+        console.log(error);
     }
 
     const [value, setValue] = useState('1');
-
-    const handleChange = (event, newValue) => {
-        setValue(newValue);
-    };
+    const handleChange = (event, newValue) => setValue(newValue);
 
     const [showPopup, setShowPopup] = useState(false);
     const [message, setMessage] = useState("");
 
-    const deleteHandler = (deleteID, address) => {
-        console.log(deleteID);
-        console.log(address);
-        setMessage("Sorry the delete function has been disabled for now.")
-        setShowPopup(true)
-        // dispatch(deleteUser(deleteID, address))
-        //     .then(() => {
-        //         dispatch(getClassStudents(classID));
-        //         dispatch(resetSubjects())
-        //         dispatch(getSubjectList(classID, "ClassSubjects"))
-        //     })
-    }
+    const deleteHandler = () => {
+        setMessage("Sorry the delete function has been disabled for now.");
+        setShowPopup(true);
+    };
+
+    const classTeachers = Array.isArray(teachersList)
+        ? teachersList.filter((t) => (t.teachSclass?._id || t.teachSclass) === classID)
+        : [];
 
     const subjectColumns = [
         { id: 'name', label: 'Subject Name', minWidth: 170 },
-        { id: 'code', label: 'Subject Code', minWidth: 100 },
-    ]
+        { id: 'code', label: 'Subject Code', minWidth: 120 },
+    ];
 
-    const subjectRows = subjectsList && subjectsList.length > 0 && subjectsList.map((subject) => {
-        return {
+    const subjectRows = Array.isArray(subjectsList) && subjectsList.length > 0
+        ? subjectsList.map((subject) => ({
             name: subject.subName,
             code: subject.subCode,
             id: subject._id,
-        };
-    })
+        }))
+        : [];
 
-    const SubjectsButtonHaver = ({ row }) => {
-        return (
-            <>
-                <IconButton onClick={() => deleteHandler(row.id, "Subject")}>
-                    <DeleteIcon color="error" />
+    const SubjectsButtonHaver = ({ row }) => (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <BlueButton
+                variant="contained"
+                size="small"
+                onClick={() => navigate(`/Admin/class/subject/${classID}/${row.id}`)}
+            >
+                View
+            </BlueButton>
+            <Tooltip title="Delete subject">
+                <IconButton onClick={deleteHandler} size="small" color="error">
+                    <DeleteOutlineIcon fontSize="small" />
                 </IconButton>
-                <BlueButton
-                    variant="contained"
-                    onClick={() => {
-                        navigate(`/Admin/class/subject/${classID}/${row.id}`)
-                    }}
-                >
-                    View
-                </BlueButton >
-            </>
-        );
-    };
+            </Tooltip>
+        </Box>
+    );
 
     const subjectActions = [
         {
@@ -96,73 +101,47 @@ const ClassDetails = () => {
             action: () => navigate("/Admin/addsubject/" + classID)
         },
         {
-            icon: <DeleteIcon color="error" />, name: 'Delete All Subjects',
-            action: () => deleteHandler(classID, "SubjectsClass")
+            icon: <DeleteOutlineIcon color="error" />, name: 'Delete All Subjects',
+            action: deleteHandler
         }
     ];
 
-    const ClassSubjectsSection = () => {
-        return (
-            <>
-                {response ?
-                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
-                        <GreenButton
-                            variant="contained"
-                            onClick={() => navigate("/Admin/addsubject/" + classID)}
-                        >
-                            Add Subjects
-                        </GreenButton>
-                    </Box>
-                    :
-                    <>
-                        <Typography variant="h5" gutterBottom>
-                            Subjects List:
-                        </Typography>
-
-                        <TableTemplate buttonHaver={SubjectsButtonHaver} columns={subjectColumns} rows={subjectRows} />
-                        <SpeedDialTemplate actions={subjectActions} />
-                    </>
-                }
-            </>
-        )
-    }
-
     const studentColumns = [
         { id: 'name', label: 'Name', minWidth: 170 },
-        { id: 'rollNum', label: 'Roll Number', minWidth: 100 },
-    ]
+        { id: 'rollNum', label: 'Roll Number', minWidth: 120 },
+    ];
 
-    const studentRows = sclassStudents.map((student) => {
-        return {
+    const studentRows = Array.isArray(sclassStudents)
+        ? sclassStudents.map((student) => ({
             name: student.name,
             rollNum: student.rollNum,
             id: student._id,
-        };
-    })
+        }))
+        : [];
 
-    const StudentsButtonHaver = ({ row }) => {
-        return (
-            <>
-                <IconButton onClick={() => deleteHandler(row.id, "Student")}>
-                    <PersonRemoveIcon color="error" />
+    const StudentsButtonHaver = ({ row }) => (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <BlueButton
+                variant="contained"
+                size="small"
+                onClick={() => navigate("/Admin/students/student/" + row.id)}
+            >
+                View
+            </BlueButton>
+            <PurpleButton
+                variant="contained"
+                size="small"
+                onClick={() => navigate("/Admin/students/student/attendance/" + row.id)}
+            >
+                Attendance
+            </PurpleButton>
+            <Tooltip title="Remove student">
+                <IconButton onClick={deleteHandler} size="small" color="error">
+                    <PersonRemoveIcon fontSize="small" />
                 </IconButton>
-                <BlueButton
-                    variant="contained"
-                    onClick={() => navigate("/Admin/students/student/" + row.id)}
-                >
-                    View
-                </BlueButton>
-                <PurpleButton
-                    variant="contained"
-                    onClick={() =>
-                        navigate("/Admin/students/student/attendance/" + row.id)
-                    }
-                >
-                    Attendance
-                </PurpleButton>
-            </>
-        );
-    };
+            </Tooltip>
+        </Box>
+    );
 
     const studentActions = [
         {
@@ -171,120 +150,189 @@ const ClassDetails = () => {
         },
         {
             icon: <PersonRemoveIcon color="error" />, name: 'Delete All Students',
-            action: () => deleteHandler(classID, "StudentsClass")
+            action: deleteHandler
         },
     ];
 
-    const ClassStudentsSection = () => {
-        return (
-            <>
-                {getresponse ? (
-                    <>
-                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
-                            <GreenButton
-                                variant="contained"
-                                onClick={() => navigate("/Admin/class/addstudents/" + classID)}
-                            >
-                                Add Students
-                            </GreenButton>
-                        </Box>
-                    </>
-                ) : (
-                    <>
-                        <Typography variant="h5" gutterBottom>
-                            Students List:
-                        </Typography>
+    const teacherColumns = [
+        { id: 'name', label: 'Faculty Name', minWidth: 170 },
+        { id: 'subject', label: 'Assigned Subject', minWidth: 150 },
+    ];
 
-                        <TableTemplate buttonHaver={StudentsButtonHaver} columns={studentColumns} rows={studentRows} />
-                        <SpeedDialTemplate actions={studentActions} />
-                    </>
-                )}
-            </>
-        )
-    }
+    const teacherRows = classTeachers.map((t) => ({
+        name: t.name,
+        subject: t.teachSubject?.subName || 'Unassigned',
+        id: t._id,
+    }));
 
-    const ClassTeachersSection = () => {
-        return (
-            <>
-                Teachers
-            </>
-        )
-    }
+    const TeachersButtonHaver = ({ row }) => (
+        <BlueButton
+            variant="contained"
+            size="small"
+            onClick={() => navigate("/Admin/teachers/teacher/" + row.id)}
+        >
+            View Profile
+        </BlueButton>
+    );
 
-    const ClassDetailsSection = () => {
-        const numberOfSubjects = subjectsList.length;
-        const numberOfStudents = sclassStudents.length;
-
-        return (
-            <>
-                <Typography variant="h4" align="center" gutterBottom>
-                    Class Details
-                </Typography>
-                <Typography variant="h5" gutterBottom>
-                    This is Class {sclassDetails && sclassDetails.sclassName}
-                </Typography>
-                <Typography variant="h6" gutterBottom>
-                    Number of Subjects: {numberOfSubjects}
-                </Typography>
-                <Typography variant="h6" gutterBottom>
-                    Number of Students: {numberOfStudents}
-                </Typography>
-                {getresponse &&
-                    <GreenButton
-                        variant="contained"
-                        onClick={() => navigate("/Admin/class/addstudents/" + classID)}
-                    >
-                        Add Students
-                    </GreenButton>
-                }
-                {response &&
-                    <GreenButton
-                        variant="contained"
-                        onClick={() => navigate("/Admin/addsubject/" + classID)}
-                    >
-                        Add Subjects
-                    </GreenButton>
-                }
-            </>
-        );
-    }
+    const numberOfSubjects = Array.isArray(subjectsList) ? subjectsList.length : 0;
+    const numberOfStudents = Array.isArray(sclassStudents) ? sclassStudents.length : 0;
 
     return (
-        <>
+        <Box sx={{ pb: 4 }}>
+            <PageHeader
+                showBack
+                backTo="/Admin/classes"
+                title={sclassDetails?.sclassName ? `Class ${sclassDetails.sclassName}` : "Class Details"}
+                subtitle="View enrolled students, curriculum subjects, and assigned faculty for this class."
+                icon={<ClassOutlinedIcon />}
+                actions={
+                    <>
+                        <Button
+                            variant="outlined"
+                            startIcon={<PostAddIcon fontSize="small" />}
+                            onClick={() => navigate("/Admin/addsubject/" + classID)}
+                        >
+                            Add Subjects
+                        </Button>
+                        <Button
+                            variant="contained"
+                            startIcon={<PersonAddAlt1Icon fontSize="small" />}
+                            onClick={() => navigate("/Admin/class/addstudents/" + classID)}
+                        >
+                            Add Students
+                        </Button>
+                    </>
+                }
+            />
+
             {loading ? (
-                <div>Loading...</div>
+                <LoadingState message="Loading class details..." />
             ) : (
-                <>
-                    <Box sx={{ width: '100%', typography: 'body1', }} >
-                        <TabContext value={value}>
-                            <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
-                                <TabList onChange={handleChange} sx={{ position: 'fixed', width: '100%', bgcolor: 'background.paper', zIndex: 1 }}>
-                                    <Tab label="Details" value="1" />
-                                    <Tab label="Subjects" value="2" />
-                                    <Tab label="Students" value="3" />
-                                    <Tab label="Teachers" value="4" />
-                                </TabList>
-                            </Box>
-                            <Container sx={{ marginTop: "3rem", marginBottom: "4rem" }}>
-                                <TabPanel value="1">
-                                    <ClassDetailsSection />
-                                </TabPanel>
-                                <TabPanel value="2">
-                                    <ClassSubjectsSection />
-                                </TabPanel>
-                                <TabPanel value="3">
-                                    <ClassStudentsSection />
-                                </TabPanel>
-                                <TabPanel value="4">
-                                    <ClassTeachersSection />
-                                </TabPanel>
-                            </Container>
-                        </TabContext>
-                    </Box>
-                </>
+                <Paper
+                    elevation={0}
+                    sx={{
+                        borderRadius: '16px',
+                        border: `1px solid ${theme.palette.divider}`,
+                        backgroundColor: 'background.paper',
+                        overflow: 'hidden',
+                    }}
+                >
+                    <TabContext value={value}>
+                        <Box sx={{ borderBottom: `1px solid ${theme.palette.divider}`, px: 2 }}>
+                            <TabList onChange={handleChange} variant="scrollable" scrollButtons="auto">
+                                <Tab label="Overview" value="1" />
+                                <Tab label={`Subjects (${numberOfSubjects})`} value="2" />
+                                <Tab label={`Students (${numberOfStudents})`} value="3" />
+                                <Tab label={`Teachers (${classTeachers.length})`} value="4" />
+                            </TabList>
+                        </Box>
+
+                        <TabPanel value="1" sx={{ p: { xs: 2, sm: 3 } }}>
+                            <Grid container spacing={2.5}>
+                                <Grid item xs={12} sm={4}>
+                                    <StatCard
+                                        title="Enrolled Students"
+                                        value={numberOfStudents}
+                                        icon={<PeopleOutlinedIcon />}
+                                        accentColor="#4f46e5"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={4}>
+                                    <StatCard
+                                        title="Assigned Subjects"
+                                        value={numberOfSubjects}
+                                        icon={<MenuBookOutlinedIcon />}
+                                        accentColor="#3b82f6"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={4}>
+                                    <StatCard
+                                        title="Faculty Assigned"
+                                        value={classTeachers.length}
+                                        icon={<SupervisorAccountOutlinedIcon />}
+                                        accentColor="#10b981"
+                                    />
+                                </Grid>
+                            </Grid>
+                        </TabPanel>
+
+                        <TabPanel value="2" sx={{ p: { xs: 2, sm: 3 } }}>
+                            {response || subjectRows.length === 0 ? (
+                                <EmptyState
+                                    compact
+                                    icon={<MenuBookOutlinedIcon />}
+                                    title="No Subjects Assigned"
+                                    description="Add academic subjects to this class curriculum."
+                                    action={
+                                        <Button
+                                            variant="contained"
+                                            startIcon={<PostAddIcon />}
+                                            onClick={() => navigate("/Admin/addsubject/" + classID)}
+                                        >
+                                            Add Subjects
+                                        </Button>
+                                    }
+                                />
+                            ) : (
+                                <>
+                                    <TableTemplate buttonHaver={SubjectsButtonHaver} columns={subjectColumns} rows={subjectRows} title={`${sclassDetails?.sclassName || 'Class'} Subjects`} />
+                                    <SpeedDialTemplate actions={subjectActions} />
+                                </>
+                            )}
+                        </TabPanel>
+
+                        <TabPanel value="3" sx={{ p: { xs: 2, sm: 3 } }}>
+                            {getresponse || studentRows.length === 0 ? (
+                                <EmptyState
+                                    compact
+                                    icon={<PeopleOutlinedIcon />}
+                                    title="No Students Enrolled"
+                                    description="Enroll students into this class to manage attendance and marks."
+                                    action={
+                                        <Button
+                                            variant="contained"
+                                            startIcon={<PersonAddAlt1Icon />}
+                                            onClick={() => navigate("/Admin/class/addstudents/" + classID)}
+                                        >
+                                            Add Students
+                                        </Button>
+                                    }
+                                />
+                            ) : (
+                                <>
+                                    <TableTemplate buttonHaver={StudentsButtonHaver} columns={studentColumns} rows={studentRows} title={`${sclassDetails?.sclassName || 'Class'} Students`} />
+                                    <SpeedDialTemplate actions={studentActions} />
+                                </>
+                            )}
+                        </TabPanel>
+
+                        <TabPanel value="4" sx={{ p: { xs: 2, sm: 3 } }}>
+                            {teacherRows.length === 0 ? (
+                                <EmptyState
+                                    compact
+                                    icon={<SupervisorAccountOutlinedIcon />}
+                                    title="No Teachers Assigned"
+                                    description="Assign faculty members to teach subjects in this class."
+                                    action={
+                                        <Button
+                                            variant="contained"
+                                            onClick={() => navigate("/Admin/teachers/choosesubject/" + classID)}
+                                        >
+                                            Assign Teacher
+                                        </Button>
+                                    }
+                                />
+                            ) : (
+                                <TableTemplate buttonHaver={TeachersButtonHaver} columns={teacherColumns} rows={teacherRows} title={`${sclassDetails?.sclassName || 'Class'} Teachers`} />
+                            )}
+                        </TabPanel>
+                    </TabContext>
+                </Paper>
             )}
+
             <Popup message={message} setShowPopup={setShowPopup} showPopup={showPopup} />
-        </>
+        </Box>
     );
 };
 

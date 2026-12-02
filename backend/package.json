@@ -18,5 +18,8 @@
     "mongoose": "^7.0.4",
     "mongodb-memory-server": "^9.1.7",
     "nodemon": "^2.0.22"
+  },
+  "engines": {
+    "node": ">=20 <23"
   }
 }

@@ -4,32 +4,31 @@ import { Box, Typography } from '@mui/material';
 const EduFlowLogo = ({ size = 'medium', color = 'light', showSubtitle = true }) => {
   const isSmall = size === 'small';
   const isLarge = size === 'large';
-  
-  const iconSize = isSmall ? 28 : isLarge ? 48 : 36;
-  const titleSize = isSmall ? '1.1rem' : isLarge ? '1.8rem' : '1.4rem';
+
+  const iconSize = isSmall ? 30 : isLarge ? 46 : 36;
+  const titleSize = isSmall ? '1.1rem' : isLarge ? '1.75rem' : '1.35rem';
 
   const textColor = color === 'dark' ? '#0f172a' : '#ffffff';
   const subtextColor = color === 'dark' ? '#64748b' : '#94a3b8';
 
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, textDecoration: 'none' }}>
-      {/* EduFlow SVG Logo Icon */}
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.4, textDecoration: 'none', userSelect: 'none' }}>
       <Box
         sx={{
           width: iconSize,
           height: iconSize,
-          borderRadius: isSmall ? '8px' : '12px',
-          background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 50%, #3b82f6 100%)',
+          borderRadius: isSmall ? '8px' : '11px',
+          background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 60%, #3b82f6 100%)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          boxShadow: '0 4px 12px rgba(99, 102, 241, 0.35)',
+          boxShadow: '0 4px 12px rgba(79, 70, 229, 0.3)',
           flexShrink: 0,
         }}
       >
         <svg
-          width={iconSize * 0.6}
-          height={iconSize * 0.6}
+          width={iconSize * 0.58}
+          height={iconSize * 0.58}
           viewBox="0 0 24 24"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
@@ -58,7 +57,6 @@ const EduFlowLogo = ({ size = 'medium', color = 'light', showSubtitle = true }) 
         </svg>
       </Box>
 
-      {/* Brand Title */}
       <Box sx={{ display: 'flex', flexDirection: 'column', lineHeight: 1 }}>
         <Typography
           variant="h6"
@@ -66,11 +64,10 @@ const EduFlowLogo = ({ size = 'medium', color = 'light', showSubtitle = true }) 
             fontWeight: 800,
             fontSize: titleSize,
             color: textColor,
-            letterSpacing: '-0.02em',
-            fontFamily: "'Plus Jakarta Sans', 'Inter', sans-serif",
+            letterSpacing: '-0.03em',
+            fontFamily: "'Inter', sans-serif",
             display: 'flex',
             alignItems: 'center',
-            gap: 0.5,
           }}
         >
           Edu<span style={{ color: color === 'dark' ? '#4f46e5' : '#818cf8' }}>Flow</span>
@@ -79,15 +76,15 @@ const EduFlowLogo = ({ size = 'medium', color = 'light', showSubtitle = true }) 
           <Typography
             variant="caption"
             sx={{
-              fontSize: '0.68rem',
+              fontSize: '0.64rem',
               fontWeight: 600,
               color: subtextColor,
-              letterSpacing: '0.05em',
+              letterSpacing: '0.08em',
               textTransform: 'uppercase',
-              mt: '2px',
+              mt: '3px',
             }}
           >
-            Smart School Management
+            School Workspace
           </Typography>
         )}
       </Box>

@@ -15,9 +15,20 @@ import {
   CircularProgress,
   Backdrop,
   Chip,
+  Divider,
+  Alert,
 } from '@mui/material';
-import { Visibility, VisibilityOff, Lock, Email, Badge, Person, CheckCircle } from '@mui/icons-material';
-import styled from 'styled-components';
+import {
+  Visibility,
+  VisibilityOff,
+  LockOutlined,
+  EmailOutlined,
+  BadgeOutlined,
+  PersonOutline,
+  CheckCircleOutline,
+  BoltOutlined,
+  ArrowBack,
+} from '@mui/icons-material';
 import { loginUser } from '../redux/userRelated/userHandle';
 import Popup from '../components/Popup';
 import EduFlowLogo from '../components/EduFlowLogo';
@@ -35,6 +46,7 @@ const LoginPage = ({ role }) => {
     const [showPopup, setShowPopup] = useState(false);
     const [message, setMessage] = useState("");
     const [forgotModalOpen, setForgotModalOpen] = useState(false);
+    const [inlineError, setInlineError] = useState("");
 
     const [emailError, setEmailError] = useState(false);
     const [passwordError, setPasswordError] = useState(false);
@@ -43,28 +55,31 @@ const LoginPage = ({ role }) => {
 
     const handleSubmit = (event) => {
         event.preventDefault();
+        setInlineError("");
 
         if (role === "Student") {
-            const rollNum = event.target.rollNumber.value;
-            const studentName = event.target.studentName.value;
+            const rollNum = event.target.rollNumber.value.trim();
+            const studentName = event.target.studentName.value.trim();
             const password = event.target.password.value;
 
             if (!rollNum || !studentName || !password) {
                 if (!rollNum) setRollNumberError(true);
                 if (!studentName) setStudentNameError(true);
                 if (!password) setPasswordError(true);
+                setInlineError("Please fill in all required student credentials.");
                 return;
             }
             const fields = { rollNum, studentName, password };
             setLoader(true);
             dispatch(loginUser(fields, role));
         } else {
-            const email = event.target.email.value;
+            const email = event.target.email.value.trim();
             const password = event.target.password.value;
 
             if (!email || !password) {
                 if (!email) setEmailError(true);
                 if (!password) setPasswordError(true);
+                setInlineError("Please enter your email address and password.");
                 return;
             }
 
@@ -76,6 +91,7 @@ const LoginPage = ({ role }) => {
 
     const handleInputChange = (event) => {
         const { name } = event.target;
+        setInlineError("");
         if (name === 'email') setEmailError(false);
         if (name === 'password') setPasswordError(false);
         if (name === 'rollNumber') setRollNumberError(false);
@@ -84,6 +100,7 @@ const LoginPage = ({ role }) => {
 
     const guestModeHandler = () => {
         const password = "zxc";
+        setInlineError("");
 
         if (role === "Admin") {
             const email = "yogendra@12";
@@ -115,11 +132,13 @@ const LoginPage = ({ role }) => {
             }
         } else if (status === 'failed') {
             setMessage(response || "Login Failed");
+            setInlineError(response || "Invalid credentials. Please try again.");
             setShowPopup(true);
             setLoader(false);
             setGuestLoader(false);
         } else if (status === 'error') {
             setMessage("Network Error");
+            setInlineError("Unable to reach server. Please ensure backend is running.");
             setShowPopup(true);
             setLoader(false);
             setGuestLoader(false);
@@ -127,17 +146,16 @@ const LoginPage = ({ role }) => {
     }, [status, currentRole, navigate, error, response, currentUser]);
 
     return (
-        <Grid container component="main" sx={{ height: '100vh', backgroundColor: '#f8fafc' }}>
+        <Grid container component="main" sx={{ minHeight: '100vh', backgroundColor: 'background.default' }}>
             {/* Left Brand Showcase Column */}
             <Grid
                 item
                 xs={false}
-                sm={4}
                 md={6}
                 sx={{
-                    backgroundColor: '#0f172a',
-                    backgroundImage: 'radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.15) 0%, rgba(15, 23, 42, 1) 90%)',
-                    display: { xs: 'none', sm: 'flex' },
+                    backgroundColor: '#0b1120',
+                    backgroundImage: 'radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.18) 0%, rgba(11, 17, 32, 1) 75%)',
+                    display: { xs: 'none', md: 'flex' },
                     flexDirection: 'column',
                     justifyContent: 'space-between',
                     p: 6,
@@ -145,65 +163,94 @@ const LoginPage = ({ role }) => {
                 }}
             >
                 <Box>
-                    <EduFlowLogo size="large" color="light" />
+                    <Link to="/" style={{ display: 'inline-block' }}>
+                        <EduFlowLogo size="large" color="light" />
+                    </Link>
                 </Box>
 
                 <Box sx={{ maxWidth: 460 }}>
                     <Chip
                         label={`${role} Access Portal`}
                         sx={{
-                            backgroundColor: 'rgba(99, 102, 241, 0.2)',
-                            color: '#818cf8',
-                            border: '1px solid rgba(99, 102, 241, 0.4)',
-                            fontWeight: 700,
-                            mb: 2,
+                            backgroundColor: 'rgba(99, 102, 241, 0.18)',
+                            color: '#c7d2fe',
+                            border: '1px solid rgba(129, 140, 248, 0.35)',
+                            fontWeight: 600,
+                            mb: 2.5,
                         }}
                     />
-                    <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, lineHeight: 1.2 }}>
-                        Manage Your Institution with Confidence.
+                    <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, lineHeight: 1.15, letterSpacing: '-0.025em' }}>
+                        Manage your institution with confidence.
                     </Typography>
-                    <Typography variant="body1" sx={{ color: '#94a3b8', lineHeight: 1.6 }}>
-                        EduFlow connects staff, faculty, and students into an integrated educational environment with real-time analytics and seamless communication.
+                    <Typography variant="body1" sx={{ color: '#94a3b8', lineHeight: 1.7 }}>
+                        EduFlow unifies administration, teaching, and student learning with real-time attendance, automated gradebooks, and clear scheduling.
                     </Typography>
 
                     <Box sx={{ mt: 4, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                            <CheckCircle sx={{ color: '#10b981', fontSize: 20 }} />
-                            <Typography variant="body2" sx={{ color: '#cbd5e1' }}>Secure Multi-tenant Authentication</Typography>
-                        </Box>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                            <CheckCircle sx={{ color: '#10b981', fontSize: 20 }} />
-                            <Typography variant="body2" sx={{ color: '#cbd5e1' }}>Automated Gradebooks & Attendance</Typography>
-                        </Box>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                            <CheckCircle sx={{ color: '#10b981', fontSize: 20 }} />
-                            <Typography variant="body2" sx={{ color: '#cbd5e1' }}>Instant Institutional Announcements</Typography>
-                        </Box>
+                        {[
+                            'Role-based dashboards & permissions',
+                            'Automated gradebooks & attendance analytics',
+                            'Timetable coordination & campus announcements',
+                        ].map((item) => (
+                            <Box key={item} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                                <CheckCircleOutline sx={{ color: '#10b981', fontSize: 20 }} />
+                                <Typography variant="body2" sx={{ color: '#cbd5e1' }}>{item}</Typography>
+                            </Box>
+                        ))}
                     </Box>
                 </Box>
 
                 <Typography variant="caption" sx={{ color: '#64748b' }}>
-                    © 2026 EduFlow. All rights reserved.
+                    © {new Date().getFullYear()} EduFlow School Management System
                 </Typography>
             </Grid>
 
             {/* Right Login Form Column */}
-            <Grid item xs={12} sm={8} md={6} component={Paper} elevation={0} square sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: { xs: 3, sm: 6 }, backgroundColor: '#ffffff' }}>
-                <Box sx={{ width: '100%', maxWidth: 440 }}>
-                    {/* Header */}
-                    <Box sx={{ mb: 4 }}>
-                        <Box sx={{ display: { xs: 'block', sm: 'none' }, mb: 3 }}>
+            <Grid
+                item
+                xs={12}
+                md={6}
+                component={Paper}
+                elevation={0}
+                square
+                sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    p: { xs: 3, sm: 6 },
+                    backgroundColor: 'background.paper',
+                }}
+            >
+                <Box sx={{ width: '100%', maxWidth: 420 }}>
+                    <Box sx={{ mb: 3.5 }}>
+                        <Box sx={{ display: { xs: 'block', md: 'none' }, mb: 3 }}>
                             <EduFlowLogo size="medium" color="dark" />
                         </Box>
-                        <Typography variant="h4" sx={{ fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em' }}>
-                            {role} Login
+                        <Chip
+                            label={`${role} Portal`}
+                            size="small"
+                            sx={{
+                                mb: 1.5,
+                                backgroundColor: '#eef2ff',
+                                color: '#4f46e5',
+                                fontWeight: 700,
+                                fontSize: '0.72rem',
+                            }}
+                        />
+                        <Typography variant="h4" sx={{ fontWeight: 800, color: 'text.primary', letterSpacing: '-0.02em' }}>
+                            Sign in to your account
                         </Typography>
-                        <Typography variant="body2" sx={{ color: '#64748b', mt: 1 }}>
-                            Welcome back! Please enter your credentials to access your account.
+                        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.75 }}>
+                            Welcome back. Enter your {role.toLowerCase()} credentials to continue.
                         </Typography>
                     </Box>
 
-                    {/* Form */}
+                    {inlineError && (
+                        <Alert severity="error" sx={{ mb: 2.5, borderRadius: '10px' }}>
+                            {inlineError}
+                        </Alert>
+                    )}
+
                     <Box component="form" noValidate onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                         {role === "Student" ? (
                             <>
@@ -216,12 +263,12 @@ const LoginPage = ({ role }) => {
                                     type="number"
                                     autoFocus
                                     error={rollNumberError}
-                                    helperText={rollNumberError && 'Roll Number is required'}
+                                    helperText={rollNumberError ? 'Roll Number is required' : ''}
                                     onChange={handleInputChange}
                                     InputProps={{
                                         startAdornment: (
                                             <InputAdornment position="start">
-                                                <Badge sx={{ color: '#64748b' }} />
+                                                <BadgeOutlined fontSize="small" sx={{ color: 'text.secondary' }} />
                                             </InputAdornment>
                                         ),
                                     }}
@@ -234,12 +281,12 @@ const LoginPage = ({ role }) => {
                                     name="studentName"
                                     autoComplete="name"
                                     error={studentNameError}
-                                    helperText={studentNameError && 'Name is required'}
+                                    helperText={studentNameError ? 'Full Name is required' : ''}
                                     onChange={handleInputChange}
                                     InputProps={{
                                         startAdornment: (
                                             <InputAdornment position="start">
-                                                <Person sx={{ color: '#64748b' }} />
+                                                <PersonOutline fontSize="small" sx={{ color: 'text.secondary' }} />
                                             </InputAdornment>
                                         ),
                                     }}
@@ -255,12 +302,12 @@ const LoginPage = ({ role }) => {
                                 autoComplete="email"
                                 autoFocus
                                 error={emailError}
-                                helperText={emailError && 'Email is required'}
+                                helperText={emailError ? 'Email address is required' : ''}
                                 onChange={handleInputChange}
                                 InputProps={{
                                     startAdornment: (
                                         <InputAdornment position="start">
-                                            <Email sx={{ color: '#64748b' }} />
+                                            <EmailOutlined fontSize="small" sx={{ color: 'text.secondary' }} />
                                         </InputAdornment>
                                     ),
                                 }}
@@ -276,36 +323,42 @@ const LoginPage = ({ role }) => {
                             id="password"
                             autoComplete="current-password"
                             error={passwordError}
-                            helperText={passwordError && 'Password is required'}
+                            helperText={passwordError ? 'Password is required' : ''}
                             onChange={handleInputChange}
                             InputProps={{
                                 startAdornment: (
                                     <InputAdornment position="start">
-                                        <Lock sx={{ color: '#64748b' }} />
+                                        <LockOutlined fontSize="small" sx={{ color: 'text.secondary' }} />
                                     </InputAdornment>
                                 ),
                                 endAdornment: (
                                     <InputAdornment position="end">
-                                        <IconButton onClick={() => setToggle(!toggle)} edge="end">
-                                            {toggle ? <Visibility sx={{ color: '#64748b' }} /> : <VisibilityOff sx={{ color: '#64748b' }} />}
+                                        <IconButton
+                                            onClick={() => setToggle(!toggle)}
+                                            edge="end"
+                                            aria-label={toggle ? 'Hide password' : 'Show password'}
+                                        >
+                                            {toggle ? <Visibility fontSize="small" /> : <VisibilityOff fontSize="small" />}
                                         </IconButton>
                                     </InputAdornment>
                                 ),
                             }}
                         />
 
-                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 0.5 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                             <FormControlLabel
-                                control={<Checkbox value="remember" color="primary" sx={{ borderRadius: '4px' }} />}
-                                label={<Typography variant="body2" sx={{ color: '#334155' }}>Remember me</Typography>}
+                                control={<Checkbox value="remember" color="primary" size="small" />}
+                                label={<Typography variant="body2" sx={{ color: 'text.secondary' }}>Remember me</Typography>}
                             />
-                            <Button
-                                size="small"
-                                onClick={() => setForgotModalOpen(true)}
-                                sx={{ textTransform: 'none', fontWeight: 600, color: '#4f46e5', p: 0 }}
-                            >
-                                Forgot password?
-                            </Button>
+                            {role !== "Student" && (
+                                <Button
+                                    size="small"
+                                    onClick={() => setForgotModalOpen(true)}
+                                    sx={{ fontWeight: 600, color: 'primary.main', p: 0 }}
+                                >
+                                    Forgot password?
+                                </Button>
+                            )}
                         </Box>
 
                         <Button
@@ -314,17 +367,16 @@ const LoginPage = ({ role }) => {
                             variant="contained"
                             size="large"
                             disabled={loader}
-                            sx={{
-                                py: 1.5,
-                                background: 'linear-gradient(135deg, #4f46e5 0%, #4338ca 100%)',
-                                borderRadius: '10px',
-                                fontWeight: 700,
-                                fontSize: '0.95rem',
-                                mt: 1,
-                            }}
+                            sx={{ py: 1.4, fontWeight: 600, fontSize: '0.95rem' }}
                         >
-                            {loader ? <CircularProgress size={24} color="inherit" /> : `Sign In as ${role}`}
+                            {loader ? <CircularProgress size={22} color="inherit" /> : `Sign In as ${role}`}
                         </Button>
+
+                        <Divider sx={{ my: 0.5 }}>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                                OR
+                            </Typography>
+                        </Divider>
 
                         <Button
                             fullWidth
@@ -332,49 +384,50 @@ const LoginPage = ({ role }) => {
                             variant="outlined"
                             size="large"
                             disabled={guestLoader}
-                            sx={{
-                                py: 1.4,
-                                borderColor: '#cbd5e1',
-                                color: '#475569',
-                                borderRadius: '10px',
-                                fontWeight: 600,
-                                '&:hover': {
-                                    borderColor: '#4f46e5',
-                                    color: '#4f46e5',
-                                    backgroundColor: '#f8fafc',
-                                },
-                            }}
+                            startIcon={!guestLoader && <BoltOutlined fontSize="small" />}
+                            sx={{ py: 1.3, fontWeight: 600 }}
                         >
-                            {guestLoader ? <CircularProgress size={24} color="inherit" /> : `⚡ Demo Guest Access (${role})`}
+                            {guestLoader ? <CircularProgress size={22} color="inherit" /> : `Demo Guest Access (${role})`}
                         </Button>
 
-                        {role === "Admin" && (
-                            <Box sx={{ mt: 3, textAlign: 'center', display: 'flex', justifyContent: 'center', gap: 1 }}>
-                                <Typography variant="body2" sx={{ color: '#64748b' }}>
+                        {role === "Admin" && process.env.NODE_ENV !== 'production' && (
+                            <Box sx={{ mt: 2, textAlign: 'center', display: 'flex', justifyContent: 'center', gap: 0.75 }}>
+                                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                                     Don't have an admin account?
                                 </Typography>
-                                <StyledLink to="/Adminregister">
+                                <Typography
+                                    component={Link}
+                                    to="/Adminregister"
+                                    variant="body2"
+                                    sx={{ color: 'primary.main', fontWeight: 600, '&:hover': { textDecoration: 'underline' } }}
+                                >
                                     Sign up
-                                </StyledLink>
+                                </Typography>
                             </Box>
                         )}
 
-                        <Box sx={{ mt: 2, display: 'flex', justifyContent: 'center' }}>
-                            <StyledLink to="/choose">
-                                ← Switch Role
-                            </StyledLink>
+                        <Box sx={{ mt: 1, display: 'flex', justifyContent: 'center' }}>
+                            <Button
+                                component={Link}
+                                to="/choose"
+                                size="small"
+                                startIcon={<ArrowBack fontSize="small" />}
+                                sx={{ color: 'text.secondary' }}
+                            >
+                                Switch Role
+                            </Button>
                         </Box>
                     </Box>
                 </Box>
             </Grid>
 
             <Backdrop
-                sx={{ color: '#fff', zIndex: (theme) => theme.zIndex.drawer + 1, backdropFilter: 'blur(4px)' }}
+                sx={{ color: '#fff', zIndex: (theme) => theme.zIndex.drawer + 1, backdropFilter: 'blur(6px)' }}
                 open={guestLoader}
             >
                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
                     <CircularProgress color="primary" />
-                    <Typography variant="h6" sx={{ fontWeight: 600 }}>Logging in with Guest Demo Credentials...</Typography>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Signing in with Guest Demo Credentials...</Typography>
                 </Box>
             </Backdrop>
 
@@ -385,13 +438,3 @@ const LoginPage = ({ role }) => {
 };
 
 export default LoginPage;
-
-const StyledLink = styled(Link)`
-  text-decoration: none;
-  color: #4f46e5;
-  font-size: 0.875rem;
-  font-weight: 600;
-  &:hover {
-    text-decoration: underline;
-  }
-`;

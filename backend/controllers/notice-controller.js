@@ -9,7 +9,7 @@ const noticeCreate = async (req, res) => {
         const result = await notice.save()
         res.send(result)
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -22,7 +22,7 @@ const noticeList = async (req, res) => {
             res.send({ message: "No notices found" });
         }
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -33,7 +33,7 @@ const updateNotice = async (req, res) => {
             { new: true })
         res.send(result)
     } catch (error) {
-        res.status(500).json(error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 }
 
@@ -42,7 +42,7 @@ const deleteNotice = async (req, res) => {
         const result = await Notice.findByIdAndDelete(req.params.id)
         res.send(result)
     } catch (error) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 }
 
@@ -55,7 +55,7 @@ const deleteNotices = async (req, res) => {
             res.send(result)
         }
     } catch (error) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 }
 

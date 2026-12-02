@@ -1,12 +1,38 @@
 import { createSlice } from '@reduxjs/toolkit';
+import axios from 'axios';
+import { clearCsrfToken, getCsrfToken, setCsrfToken } from '../../api';
+
+const storedUser = (() => {
+    try { return JSON.parse(localStorage.getItem('user') || 'null'); }
+    catch (_error) { localStorage.removeItem('user'); return null; }
+})();
+
+axios.defaults.withCredentials = true;
+axios.interceptors.request.use(async (config) => {
+    if (['post', 'put', 'patch', 'delete'].includes((config.method || 'get').toLowerCase())) {
+        const token = await getCsrfToken();
+        config.headers['X-CSRF-Token'] = token;
+    }
+    return config;
+});
+axios.interceptors.response.use((response) => response, (error) => {
+    const requestUrl = error.config?.url || '';
+    const isLoginRequest = /\/(Admin|Teacher|Student)Login(?:\?|$)/.test(requestUrl);
+    if (error.response?.status === 401 && !isLoginRequest) {
+        localStorage.removeItem('user');
+        clearCsrfToken();
+        window.location.assign('/');
+    }
+    return Promise.reject(error);
+});
 
 const initialState = {
     status: 'idle',
     userDetails: [],
     tempDetails: [],
     loading: false,
-    currentUser: JSON.parse(localStorage.getItem('user')) || null,
-    currentRole: (JSON.parse(localStorage.getItem('user')) || {}).role || null,
+    currentUser: storedUser,
+    currentRole: storedUser?.role || null,
     error: null,
     response: null,
     darkMode: true
@@ -30,10 +56,12 @@ const userSlice = createSlice({
             state.tempDetails = action.payload;
         },
         authSuccess: (state, action) => {
+            const { csrfToken, ...user } = action.payload;
+            if (csrfToken) setCsrfToken(csrfToken);
             state.status = 'success';
-            state.currentUser = action.payload;
-            state.currentRole = action.payload.role;
-            localStorage.setItem('user', JSON.stringify(action.payload));
+            state.currentUser = user;
+            state.currentRole = user.role;
+            localStorage.setItem('user', JSON.stringify(user));
             state.response = null;
             state.error = null;
         },
@@ -47,6 +75,7 @@ const userSlice = createSlice({
         },
         authLogout: (state) => {
             localStorage.removeItem('user');
+            clearCsrfToken();
             state.currentUser = null;
             state.status = 'idle';
             state.error = null;

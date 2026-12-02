@@ -10,8 +10,16 @@ import {
   Typography,
   Chip,
   Button,
+  alpha,
 } from '@mui/material';
-import { AdminPanelSettings, School, CoPresent, ArrowForward, ArrowBack } from '@mui/icons-material';
+import {
+  AdminPanelSettingsOutlined,
+  SchoolOutlined,
+  CoPresentOutlined,
+  ArrowForward,
+  ArrowBack,
+  BoltOutlined,
+} from '@mui/icons-material';
 import { useDispatch, useSelector } from 'react-redux';
 import { loginUser } from '../redux/userRelated/userHandle';
 import Popup from '../components/Popup';
@@ -79,26 +87,23 @@ const ChooseUser = ({ visitor }) => {
   const roles = [
     {
       title: "Admin",
-      subtitle: "Institutional Control Center",
-      description: "Manage school settings, add classes, register faculty and students, and oversee system records.",
-      icon: <AdminPanelSettings sx={{ fontSize: 44, color: '#6366f1' }} />,
-      bgGradient: 'linear-gradient(135deg, rgba(99,102,241,0.1) 0%, rgba(79,70,229,0.05) 100%)',
+      subtitle: "Institutional Control",
+      description: "Configure classes and subjects, onboard teachers and students, publish notices, and oversee school operations.",
+      icon: <AdminPanelSettingsOutlined sx={{ fontSize: 32, color: '#818cf8' }} />,
       accentColor: '#6366f1',
     },
     {
       title: "Teacher",
       subtitle: "Faculty Workspace",
-      description: "Take daily attendance, assess student performance, assign marks, and provide feedback.",
-      icon: <CoPresent sx={{ fontSize: 44, color: '#3b82f6' }} />,
-      bgGradient: 'linear-gradient(135deg, rgba(59,130,246,0.1) 0%, rgba(29,78,216,0.05) 100%)',
+      description: "Manage your assigned class roster, record daily attendance, enter exam scores, and review student progress.",
+      icon: <CoPresentOutlined sx={{ fontSize: 32, color: '#60a5fa' }} />,
       accentColor: '#3b82f6',
     },
     {
       title: "Student",
       subtitle: "Student Portal",
-      description: "View academic marks, check attendance records, view class notices, and submit complaints.",
-      icon: <School sx={{ fontSize: 44, color: '#10b981' }} />,
-      bgGradient: 'linear-gradient(135deg, rgba(16,185,129,0.1) 0%, rgba(5,150,105,0.05) 100%)',
+      description: "Track your attendance rate, view subject marks and performance charts, check your timetable, and submit feedback.",
+      icon: <SchoolOutlined sx={{ fontSize: 32, color: '#34d399' }} />,
       accentColor: '#10b981',
     },
   ];
@@ -106,7 +111,7 @@ const ChooseUser = ({ visitor }) => {
   return (
     <Box
       sx={{
-        backgroundColor: '#0f172a',
+        backgroundColor: '#0b1120',
         minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
@@ -118,7 +123,7 @@ const ChooseUser = ({ visitor }) => {
     >
       <Container maxWidth="lg">
         {/* Header Branding */}
-        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 6, textAlign: 'center' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 5, textAlign: 'center' }}>
           <EduFlowLogo size="large" color="light" />
           <Typography
             variant="h4"
@@ -126,26 +131,27 @@ const ChooseUser = ({ visitor }) => {
               mt: 3,
               fontWeight: 800,
               color: '#ffffff',
-              letterSpacing: '-0.02em',
+              letterSpacing: '-0.025em',
             }}
           >
             Choose Your Workspace
           </Typography>
-          <Typography variant="body1" sx={{ color: '#94a3b8', mt: 1, maxWidth: 500 }}>
+          <Typography variant="body1" sx={{ color: '#94a3b8', mt: 1, maxWidth: 520 }}>
             {visitor === "guest"
-              ? "Select a role to experience EduFlow in instant Guest Demo mode."
-              : "Select your portal to log into your EduFlow account."}
+              ? "Select a role below to launch EduFlow immediately in Guest Demo mode."
+              : "Select your role to sign in to your EduFlow account."}
           </Typography>
 
           {visitor === "guest" && (
             <Chip
-              label="⚡ Instant Guest Demo Mode Enabled"
+              icon={<BoltOutlined sx={{ color: '#a5b4fc !important', fontSize: 16 }} />}
+              label="Instant Guest Demo Mode"
               sx={{
                 mt: 2,
-                backgroundColor: 'rgba(99, 102, 241, 0.2)',
-                color: '#818cf8',
-                border: '1px solid rgba(99, 102, 241, 0.4)',
-                fontWeight: 700,
+                backgroundColor: 'rgba(99, 102, 241, 0.16)',
+                color: '#c7d2fe',
+                border: '1px solid rgba(99, 102, 241, 0.35)',
+                fontWeight: 600,
               }}
             />
           )}
@@ -158,60 +164,62 @@ const ChooseUser = ({ visitor }) => {
               <Paper
                 elevation={0}
                 onClick={() => navigateHandler(roleItem.title)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => e.key === 'Enter' && navigateHandler(roleItem.title)}
                 sx={{
-                  p: 4,
+                  p: 3.5,
                   height: '100%',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
-                  backgroundColor: '#1e293b',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  borderRadius: '20px',
+                  backgroundColor: '#111827',
+                  border: '1px solid rgba(148, 163, 184, 0.16)',
+                  borderRadius: '18px',
                   cursor: 'pointer',
-                  transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                  position: 'relative',
-                  overflow: 'hidden',
+                  transition: 'transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.22s ease, box-shadow 0.22s ease',
                   '&:hover': {
-                    transform: 'translateY(-6px)',
+                    transform: 'translateY(-4px)',
                     borderColor: roleItem.accentColor,
-                    boxShadow: `0 20px 40px -10px ${roleItem.accentColor}33`,
+                    boxShadow: `0 18px 36px -12px ${alpha(roleItem.accentColor, 0.35)}`,
                   },
                 }}
               >
                 <Box>
                   <Box
                     sx={{
-                      width: 72,
-                      height: 72,
-                      borderRadius: '16px',
-                      background: roleItem.bgGradient,
+                      width: 56,
+                      height: 56,
+                      borderRadius: '14px',
+                      backgroundColor: alpha(roleItem.accentColor, 0.12),
+                      border: `1px solid ${alpha(roleItem.accentColor, 0.25)}`,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      mb: 3,
+                      mb: 2.5,
                     }}
                   >
                     {roleItem.icon}
                   </Box>
 
-                  <Typography variant="h5" sx={{ color: '#ffffff', fontWeight: 800, mb: 0.5 }}>
-                    {roleItem.title}
-                  </Typography>
-
-                  <Typography variant="caption" sx={{ color: roleItem.accentColor, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  <Typography variant="caption" sx={{ color: roleItem.accentColor, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                     {roleItem.subtitle}
                   </Typography>
 
-                  <Typography variant="body2" sx={{ color: '#94a3b8', mt: 2, lineHeight: 1.6 }}>
+                  <Typography variant="h5" sx={{ color: '#ffffff', fontWeight: 700, mt: 0.5 }}>
+                    {roleItem.title}
+                  </Typography>
+
+                  <Typography variant="body2" sx={{ color: '#94a3b8', mt: 1.5, lineHeight: 1.65 }}>
                     {roleItem.description}
                   </Typography>
                 </Box>
 
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 4, pt: 2, borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                  <Typography variant="button" sx={{ color: '#ffffff', fontWeight: 700, fontSize: '0.875rem' }}>
-                    Enter {roleItem.title} Portal
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 3.5, pt: 2, borderTop: '1px solid rgba(148, 163, 184, 0.12)' }}>
+                  <Typography variant="body2" sx={{ color: '#f8fafc', fontWeight: 600 }}>
+                    {visitor === 'guest' ? `Demo as ${roleItem.title}` : `Enter ${roleItem.title} Portal`}
                   </Typography>
-                  <ArrowForward sx={{ color: roleItem.accentColor, fontSize: 20 }} />
+                  <ArrowForward sx={{ color: roleItem.accentColor, fontSize: 18 }} />
                 </Box>
               </Paper>
             </Grid>
@@ -219,11 +227,11 @@ const ChooseUser = ({ visitor }) => {
         </Grid>
 
         {/* Back Link */}
-        <Box sx={{ mt: 6, textCenter: 'center', display: 'flex', justifyContent: 'center' }}>
+        <Box sx={{ mt: 5, display: 'flex', justifyContent: 'center' }}>
           <Button
             onClick={() => navigate('/')}
-            startIcon={<ArrowBack />}
-            sx={{ color: '#94a3b8', '&:hover': { color: '#ffffff' } }}
+            startIcon={<ArrowBack fontSize="small" />}
+            sx={{ color: '#94a3b8', '&:hover': { color: '#ffffff', backgroundColor: 'rgba(255,255,255,0.06)' } }}
           >
             Back to Home
           </Button>
@@ -231,12 +239,12 @@ const ChooseUser = ({ visitor }) => {
       </Container>
 
       <Backdrop
-        sx={{ color: '#fff', zIndex: (theme) => theme.zIndex.drawer + 1, backdropFilter: 'blur(4px)' }}
+        sx={{ color: '#fff', zIndex: (theme) => theme.zIndex.drawer + 1, backdropFilter: 'blur(6px)' }}
         open={loader}
       >
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
           <CircularProgress color="primary" />
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>Logging into EduFlow Demo...</Typography>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Signing into EduFlow Demo...</Typography>
         </Box>
       </Backdrop>
 

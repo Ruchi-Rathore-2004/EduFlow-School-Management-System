@@ -3,21 +3,31 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { getAllTeachers } from '../../../redux/teacherRelated/teacherHandle';
 import {
-    Paper, Table, TableBody, TableContainer,
-    TableHead, TablePagination, Button, Box, IconButton, Typography, CircularProgress,
+    Paper, Table, TableBody, TableContainer, TableHead, TablePagination,
+    Button, Box, IconButton, Typography, TextField, InputAdornment, Chip, Stack, Tooltip, useTheme
 } from '@mui/material';
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
 import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
-import SupervisorAccountIcon from '@mui/icons-material/SupervisorAccount';
+import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
 import AddIcon from '@mui/icons-material/Add';
+import SearchIcon from '@mui/icons-material/Search';
+import CloseIcon from '@mui/icons-material/Close';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import DescriptionIcon from '@mui/icons-material/Description';
 import { StyledTableCell, StyledTableRow } from '../../../components/styles';
-import { BlueButton, GreenButton } from '../../../components/buttonStyles';
+import { BlueButton } from '../../../components/buttonStyles';
 import SpeedDialTemplate from '../../../components/SpeedDialTemplate';
 import Popup from '../../../components/Popup';
+import PageHeader from '../../../components/ui/PageHeader';
+import EmptyState from '../../../components/ui/EmptyState';
+import LoadingState from '../../../components/ui/LoadingState';
+import { exportToPDF, exportToExcel } from '../../../utils/exportUtils';
 
 const ShowTeachers = () => {
+    const theme = useTheme();
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(5);
+    const [searchTerm, setSearchTerm] = useState('');
 
     const navigate = useNavigate();
     const dispatch = useDispatch();
@@ -37,26 +47,51 @@ const ShowTeachers = () => {
         console.log(error);
     }
 
-    const deleteHandler = (deleteID, address) => {
+    const deleteHandler = () => {
         setMessage("Sorry, the delete functionality is restricted in demo mode.");
         setShowPopup(true);
     };
 
     const columns = [
         { id: 'name', label: 'Faculty Name', minWidth: 180 },
-        { id: 'teachSubject', label: 'Assigned Subject', minWidth: 150 },
+        { id: 'teachSubject', label: 'Assigned Subject', minWidth: 160 },
         { id: 'teachSclass', label: 'Assigned Class', minWidth: 150 },
     ];
 
-    const rows = Array.isArray(teachersList) && teachersList.length > 0 ? teachersList.map((teacher) => {
-        return {
-            name: teacher.name,
-            teachSubject: teacher.teachSubject?.subName || null,
-            teachSclass: teacher.teachSclass?.sclassName || 'N/A',
-            teachSclassID: teacher.teachSclass?._id || '',
-            id: teacher._id,
-        };
-    }) : [];
+    const rows = Array.isArray(teachersList) && teachersList.length > 0 ? teachersList.map((teacher) => ({
+        name: teacher.name,
+        teachSubject: teacher.teachSubject?.subName || null,
+        teachSclass: teacher.teachSclass?.sclassName || 'N/A',
+        teachSclassID: teacher.teachSclass?._id || '',
+        id: teacher._id,
+    })) : [];
+
+    const filteredRows = rows.filter((row) => {
+        if (!searchTerm.trim()) return true;
+        const q = searchTerm.toLowerCase();
+        return (
+            row.name?.toLowerCase().includes(q) ||
+            row.teachSubject?.toLowerCase().includes(q) ||
+            row.teachSclass?.toLowerCase().includes(q)
+        );
+    });
+
+    const handleExportPDF = () => {
+        const cleanRows = filteredRows.map(r => ({
+            ...r,
+            teachSubject: r.teachSubject || 'Unassigned',
+        }));
+        exportToPDF('Faculty_Directory', columns, cleanRows, 'EduFlow_Teachers_Report.pdf');
+    };
+
+    const handleExportExcel = () => {
+        const exportData = filteredRows.map(r => ({
+            'Faculty Name': r.name,
+            'Assigned Subject': r.teachSubject || 'Unassigned',
+            'Assigned Class': r.teachSclass,
+        }));
+        exportToExcel(exportData, 'EduFlow_Teachers_Report.xlsx');
+    };
 
     const actions = [
         {
@@ -65,148 +100,187 @@ const ShowTeachers = () => {
         },
         {
             icon: <PersonRemoveIcon color="error" />, name: 'Delete All Teachers',
-            action: () => deleteHandler(currentUser._id, "Teachers")
+            action: deleteHandler
         },
     ];
 
     return (
         <Box sx={{ pb: 4 }}>
-            {/* Page Header */}
-            <Paper
-                elevation={0}
-                sx={{
-                    p: 3,
-                    mb: 3,
-                    borderRadius: '16px',
-                    border: '1px solid #e2e8f0',
-                    backgroundColor: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                }}
-            >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Box sx={{ width: 44, height: 44, borderRadius: '12px', background: 'linear-gradient(135deg, rgba(5, 150, 105, 0.1) 0%, rgba(16, 185, 129, 0.05) 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <SupervisorAccountIcon sx={{ color: '#059669' }} />
-                    </Box>
-                    <Box>
-                        <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a' }}>
-                            Faculty & Teachers
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: '#64748b' }}>
-                            Manage teaching staff, subject assignments, and class allocations.
-                        </Typography>
-                    </Box>
-                </Box>
-
-                <GreenButton variant="contained" startIcon={<AddIcon />} onClick={() => navigate("/Admin/teachers/chooseclass")}>
-                    Add New Teacher
-                </GreenButton>
-            </Paper>
+            <PageHeader
+                title="Faculty & Teachers"
+                subtitle="Manage teaching staff, subject assignments, and class allocations."
+                icon={<SupervisorAccountOutlinedIcon />}
+                accentColor="#3b82f6"
+                actions={
+                    <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate("/Admin/teachers/chooseclass")}>
+                        Add New Teacher
+                    </Button>
+                }
+            />
 
             {loading ? (
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 8, gap: 2 }}>
-                    <CircularProgress size={32} />
-                    <Typography variant="body1" sx={{ color: '#64748b', fontWeight: 600 }}>Loading Faculty List...</Typography>
-                </Box>
+                <LoadingState variant="table" rows={5} />
             ) : response || rows.length === 0 ? (
+                <EmptyState
+                    icon={<SupervisorAccountOutlinedIcon fontSize="large" />}
+                    title="No Teachers Registered Yet"
+                    description="Register your first faculty member and assign them to a class and subject."
+                    action={
+                        <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate("/Admin/teachers/chooseclass")}>
+                            Add First Teacher
+                        </Button>
+                    }
+                />
+            ) : (
                 <Paper
                     elevation={0}
                     sx={{
-                        p: 6,
-                        textAlign: 'center',
+                        width: '100%',
+                        overflow: 'hidden',
+                        border: `1px solid ${theme.palette.divider}`,
                         borderRadius: '16px',
-                        border: '1px border-dashed #cbd5e1',
-                        backgroundColor: '#ffffff',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
+                        backgroundColor: 'background.paper',
                     }}
                 >
-                    <SupervisorAccountIcon sx={{ fontSize: 48, color: '#94a3b8', mb: 1.5 }} />
-                    <Typography variant="h6" sx={{ fontWeight: 700, color: '#334155' }}>
-                        No Teachers Registered Yet
-                    </Typography>
-                    <Typography variant="body2" sx={{ color: '#64748b', mt: 0.5, mb: 3 }}>
-                        Add your first faculty member and assign them to a class.
-                    </Typography>
-                    <GreenButton variant="contained" startIcon={<AddIcon />} onClick={() => navigate("/Admin/teachers/chooseclass")}>
-                        Add First Teacher
-                    </GreenButton>
-                </Paper>
-            ) : (
-                <Paper elevation={0} sx={{ width: '100%', overflow: 'hidden', border: '1px solid #e2e8f0', borderRadius: '16px' }}>
+                    {/* Search & Export Toolbar */}
+                    <Box
+                        sx={{
+                            p: 2,
+                            display: 'flex',
+                            flexDirection: { xs: 'column', sm: 'row' },
+                            alignItems: { xs: 'stretch', sm: 'center' },
+                            justifyContent: 'space-between',
+                            gap: 1.5,
+                            borderBottom: `1px solid ${theme.palette.divider}`,
+                        }}
+                    >
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                            <TextField
+                                size="small"
+                                placeholder="Search faculty, subject, class..."
+                                value={searchTerm}
+                                onChange={(e) => {
+                                    setSearchTerm(e.target.value);
+                                    setPage(0);
+                                }}
+                                InputProps={{
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <SearchIcon fontSize="small" sx={{ color: 'text.secondary' }} />
+                                        </InputAdornment>
+                                    ),
+                                    endAdornment: searchTerm && (
+                                        <InputAdornment position="end">
+                                            <IconButton size="small" onClick={() => { setSearchTerm(''); setPage(0); }}>
+                                                <CloseIcon fontSize="small" />
+                                            </IconButton>
+                                        </InputAdornment>
+                                    ),
+                                }}
+                                sx={{ minWidth: { xs: '100%', sm: 260 } }}
+                            />
+                            <Chip
+                                label={`${filteredRows.length} ${filteredRows.length === 1 ? 'teacher' : 'teachers'}`}
+                                size="small"
+                                variant="outlined"
+                                sx={{ fontSize: '0.75rem', fontWeight: 600, color: 'text.secondary' }}
+                            />
+                        </Box>
+
+                        <Stack direction="row" spacing={1}>
+                            <Button
+                                size="small"
+                                variant="outlined"
+                                startIcon={<PictureAsPdfIcon fontSize="small" sx={{ color: '#ef4444' }} />}
+                                onClick={handleExportPDF}
+                                disabled={filteredRows.length === 0}
+                            >
+                                PDF
+                            </Button>
+                            <Button
+                                size="small"
+                                variant="outlined"
+                                startIcon={<DescriptionIcon fontSize="small" sx={{ color: '#10b981' }} />}
+                                onClick={handleExportExcel}
+                                disabled={filteredRows.length === 0}
+                            >
+                                Excel
+                            </Button>
+                        </Stack>
+                    </Box>
+
                     <TableContainer sx={{ maxHeight: 540 }}>
-                        <Table stickyHeader aria-label="sticky table">
+                        <Table stickyHeader aria-label="Teachers table">
                             <TableHead>
                                 <StyledTableRow>
                                     {columns.map((column) => (
-                                        <StyledTableCell
-                                            key={column.id}
-                                            align={column.align}
-                                            style={{ minWidth: column.minWidth, fontWeight: 700 }}
-                                        >
+                                        <StyledTableCell key={column.id} style={{ minWidth: column.minWidth }}>
                                             {column.label}
                                         </StyledTableCell>
                                     ))}
-                                    <StyledTableCell align="center" style={{ fontWeight: 700 }}>
-                                        Actions
-                                    </StyledTableCell>
+                                    <StyledTableCell align="center">Actions</StyledTableCell>
                                 </StyledTableRow>
                             </TableHead>
                             <TableBody>
-                                {rows
-                                    .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                                    .map((row) => {
-                                        return (
-                                            <StyledTableRow hover role="checkbox" tabIndex={-1} key={row.id}>
-                                                {columns.map((column) => {
-                                                    const value = row[column.id];
-                                                    if (column.id === 'teachSubject') {
-                                                        return (
-                                                            <StyledTableCell key={column.id} align={column.align}>
-                                                                {value ? (
-                                                                    <Typography variant="body2" sx={{ fontWeight: 600, color: '#334155' }}>{value}</Typography>
-                                                                ) : (
-                                                                    <Button variant="outlined" size="small"
-                                                                        onClick={() => {
-                                                                            navigate(`/Admin/teachers/choosesubject/${row.teachSclassID}/${row.id}`)
-                                                                        }}
-                                                                        sx={{ borderRadius: '8px', fontSize: '0.75rem', py: 0.3 }}
-                                                                    >
-                                                                        + Assign Subject
-                                                                    </Button>
-                                                                )}
-                                                            </StyledTableCell>
-                                                        );
-                                                    }
-                                                    return (
-                                                        <StyledTableCell key={column.id} align={column.align}>
-                                                            {column.format && typeof value === 'number' ? column.format(value) : value}
-                                                        </StyledTableCell>
-                                                    );
-                                                })}
+                                {filteredRows.length === 0 ? (
+                                    <StyledTableRow>
+                                        <StyledTableCell colSpan={4} align="center" sx={{ py: 5 }}>
+                                            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                                                No matching faculty records found.
+                                            </Typography>
+                                        </StyledTableCell>
+                                    </StyledTableRow>
+                                ) : (
+                                    filteredRows
+                                        .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+                                        .map((row) => (
+                                            <StyledTableRow hover key={row.id}>
+                                                <StyledTableCell>
+                                                    <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+                                                        {row.name}
+                                                    </Typography>
+                                                </StyledTableCell>
+                                                <StyledTableCell>
+                                                    {row.teachSubject ? (
+                                                        <Chip label={row.teachSubject} size="small" color="primary" variant="outlined" />
+                                                    ) : (
+                                                        <Button
+                                                            variant="outlined"
+                                                            size="small"
+                                                            onClick={() => navigate(`/Admin/teachers/choosesubject/${row.teachSclassID}/${row.id}`)}
+                                                            sx={{ fontSize: '0.75rem', py: 0.35 }}
+                                                        >
+                                                            + Assign Subject
+                                                        </Button>
+                                                    )}
+                                                </StyledTableCell>
+                                                <StyledTableCell>{row.teachSclass}</StyledTableCell>
                                                 <StyledTableCell align="center">
                                                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
-                                                        <IconButton onClick={() => deleteHandler(row.id, "Teacher")} size="small" sx={{ color: '#ef4444' }}>
-                                                            <PersonRemoveIcon fontSize="small" />
-                                                        </IconButton>
-                                                        <BlueButton variant="contained" size="small"
-                                                            onClick={() => navigate("/Admin/teachers/teacher/" + row.id)}>
+                                                        <BlueButton
+                                                            variant="contained"
+                                                            size="small"
+                                                            onClick={() => navigate("/Admin/teachers/teacher/" + row.id)}
+                                                        >
                                                             View Profile
                                                         </BlueButton>
+                                                        <Tooltip title="Remove teacher">
+                                                            <IconButton onClick={deleteHandler} size="small" sx={{ color: 'error.main' }}>
+                                                                <PersonRemoveIcon fontSize="small" />
+                                                            </IconButton>
+                                                        </Tooltip>
                                                     </Box>
                                                 </StyledTableCell>
                                             </StyledTableRow>
-                                        );
-                                    })}
+                                        ))
+                                )}
                             </TableBody>
                         </Table>
                     </TableContainer>
                     <TablePagination
                         rowsPerPageOptions={[5, 10, 25, 100]}
                         component="div"
-                        count={rows.length}
+                        count={filteredRows.length}
                         rowsPerPage={rowsPerPage}
                         page={page}
                         onPageChange={(event, newPage) => setPage(newPage)}
@@ -214,7 +288,7 @@ const ShowTeachers = () => {
                             setRowsPerPage(parseInt(event.target.value, 10));
                             setPage(0);
                         }}
-                        sx={{ borderTop: '1px solid #e2e8f0', color: '#64748b' }}
+                        sx={{ borderTop: `1px solid ${theme.palette.divider}`, color: 'text.secondary' }}
                     />
 
                     <SpeedDialTemplate actions={actions} />

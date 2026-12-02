@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { clearCsrfToken } from '../../api';
 import {
     authRequest,
     stuffAdded,
@@ -26,7 +27,7 @@ export const loginUser = (fields, role) => async (dispatch) => {
             dispatch(authFailed(result.data.message));
         }
     } catch (error) {
-        dispatch(authError(error));
+        dispatch(authFailed(error.response?.data?.message || 'Login failed. Please check your credentials.'));
     }
 };
 
@@ -51,7 +52,13 @@ export const registerUser = (fields, role) => async (dispatch) => {
     }
 };
 
-export const logoutUser = () => (dispatch) => {
+export const logoutUser = () => async (dispatch) => {
+    try {
+        await axios.post(`${process.env.REACT_APP_BASE_URL}/Logout`);
+    } catch (_error) {
+        // Always clear the local session if the server cannot be reached.
+    }
+    clearCsrfToken();
     dispatch(authLogout());
 };
 
@@ -86,7 +93,19 @@ export const getUserDetails = (id, address) => async (dispatch) => {
 
 export const deleteUser = (id, address) => async (dispatch) => {
     dispatch(getRequest());
-    dispatch(getFailed("Sorry the delete function has been disabled for now."));
+    try {
+        const result = await axios.delete(`${process.env.REACT_APP_BASE_URL}/${address}/${id}`);
+        if (result.data?.message) {
+            dispatch(getFailed(result.data.message));
+            return false;
+        } else {
+            dispatch(getDeleteSuccess());
+            return true;
+        }
+    } catch (error) {
+        dispatch(getError(error));
+        return false;
+    }
 }
 
 export const updateUser = (fields, id, address) => async (dispatch) => {

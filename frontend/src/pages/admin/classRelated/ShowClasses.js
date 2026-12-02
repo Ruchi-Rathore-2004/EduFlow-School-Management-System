@@ -1,23 +1,27 @@
 import { useEffect, useState } from 'react';
-import { IconButton, Box, Menu, MenuItem, ListItemIcon, Tooltip, Paper, Typography, Button, CircularProgress } from '@mui/material';
-import DeleteIcon from "@mui/icons-material/Delete";
+import {
+  IconButton, Box, Menu, MenuItem, ListItemIcon, Tooltip, Button, useTheme
+} from '@mui/material';
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { getAllSclasses } from '../../../redux/sclassRelated/sclassHandle';
-import { BlueButton, GreenButton } from '../../../components/buttonStyles';
+import { BlueButton } from '../../../components/buttonStyles';
 import TableTemplate from '../../../components/TableTemplate';
-
-import SpeedDialIcon from '@mui/material/SpeedDialIcon';
 import PostAddIcon from '@mui/icons-material/PostAdd';
 import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
 import AddCardIcon from '@mui/icons-material/AddCard';
 import AddIcon from '@mui/icons-material/Add';
-import ClassIcon from '@mui/icons-material/Class';
-import styled from 'styled-components';
+import ClassOutlinedIcon from '@mui/icons-material/ClassOutlined';
+import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import SpeedDialTemplate from '../../../components/SpeedDialTemplate';
 import Popup from '../../../components/Popup';
+import PageHeader from '../../../components/ui/PageHeader';
+import EmptyState from '../../../components/ui/EmptyState';
+import LoadingState from '../../../components/ui/LoadingState';
 
 const ShowClasses = () => {
+  const theme = useTheme();
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
@@ -39,7 +43,7 @@ const ShowClasses = () => {
   const [showPopup, setShowPopup] = useState(false);
   const [message, setMessage] = useState("");
 
-  const deleteHandler = (deleteID, address) => {
+  const deleteHandler = () => {
     setMessage("Sorry, the delete functionality is restricted in demo mode.");
     setShowPopup(true);
   };
@@ -48,28 +52,28 @@ const ShowClasses = () => {
     { id: 'name', label: 'Class Name', minWidth: 200 },
   ];
 
-  const sclassRows = Array.isArray(sclassesList) && sclassesList.length > 0 ? sclassesList.map((sclass) => {
-    return {
-      name: sclass.sclassName,
-      id: sclass._id,
-    };
-  }) : [];
+  const sclassRows = Array.isArray(sclassesList) && sclassesList.length > 0 ? sclassesList.map((sclass) => ({
+    name: sclass.sclassName,
+    id: sclass._id,
+  })) : [];
 
   const SclassButtonHaver = ({ row }) => {
     const actions = [
-      { icon: <PostAddIcon fontSize="small" sx={{ color: '#4f46e5' }} />, name: 'Add Subjects', action: () => navigate("/Admin/addsubject/" + row.id) },
-      { icon: <PersonAddAlt1Icon fontSize="small" sx={{ color: '#0284c7' }} />, name: 'Add Students', action: () => navigate("/Admin/class/addstudents/" + row.id) },
+      { icon: <PostAddIcon fontSize="small" color="primary" />, name: 'Add Subjects', action: () => navigate("/Admin/addsubject/" + row.id) },
+      { icon: <PersonAddAlt1Icon fontSize="small" color="info" />, name: 'Add Students', action: () => navigate("/Admin/class/addstudents/" + row.id) },
     ];
     return (
-      <ButtonContainer>
-        <IconButton onClick={() => deleteHandler(row.id, "Sclass")} size="small" sx={{ color: '#ef4444' }}>
-          <DeleteIcon fontSize="small" />
-        </IconButton>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
         <BlueButton variant="contained" size="small" onClick={() => navigate("/Admin/classes/class/" + row.id)}>
           View Class
         </BlueButton>
         <ActionMenu actions={actions} />
-      </ButtonContainer>
+        <Tooltip title="Delete class">
+          <IconButton onClick={deleteHandler} size="small" sx={{ color: 'error.main' }}>
+            <DeleteOutlineIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      </Box>
     );
   };
 
@@ -77,45 +81,39 @@ const ShowClasses = () => {
     const [anchorEl, setAnchorEl] = useState(null);
     const open = Boolean(anchorEl);
 
-    const handleClick = (event) => {
-      setAnchorEl(event.currentTarget);
-    };
-    const handleClose = () => {
-      setAnchorEl(null);
-    };
     return (
       <>
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Tooltip title="Quick Actions">
-            <Button
-              onClick={handleClick}
-              size="small"
-              variant="outlined"
-              endIcon={<SpeedDialIcon sx={{ fontSize: 16 }} />}
-              sx={{ borderRadius: '8px', fontSize: '0.75rem', py: 0.4 }}
-            >
-              Add Options
-            </Button>
-          </Tooltip>
-        </Box>
+        <Tooltip title="Quick actions">
+          <Button
+            onClick={(e) => setAnchorEl(e.currentTarget)}
+            size="small"
+            variant="outlined"
+            endIcon={<MoreHorizIcon fontSize="small" />}
+            sx={{ borderRadius: '8px', fontSize: '0.75rem', py: 0.5, px: 1.25 }}
+          >
+            Add
+          </Button>
+        </Tooltip>
         <Menu
           anchorEl={anchorEl}
-          id="account-menu"
           open={open}
-          onClose={handleClose}
-          onClick={handleClose}
+          onClose={() => setAnchorEl(null)}
+          onClick={() => setAnchorEl(null)}
           PaperProps={{
             elevation: 0,
-            sx: styles.styledPaper,
+            sx: {
+              mt: 1,
+              borderRadius: '12px',
+              border: `1px solid ${theme.palette.divider}`,
+              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.12)',
+            },
           }}
           transformOrigin={{ horizontal: 'right', vertical: 'top' }}
           anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
         >
           {actions.map((action, idx) => (
-            <MenuItem key={idx} onClick={action.action} sx={{ py: 1, px: 2, fontSize: '0.85rem' }}>
-              <ListItemIcon fontSize="small">
-                {action.icon}
-              </ListItemIcon>
+            <MenuItem key={idx} onClick={action.action} sx={{ py: 1, px: 2, fontSize: '0.84rem' }}>
+              <ListItemIcon>{action.icon}</ListItemIcon>
               {action.name}
             </MenuItem>
           ))}
@@ -130,79 +128,40 @@ const ShowClasses = () => {
       action: () => navigate("/Admin/addclass")
     },
     {
-      icon: <DeleteIcon color="error" />, name: 'Delete All Classes',
-      action: () => deleteHandler(adminID, "Sclasses")
+      icon: <DeleteOutlineIcon color="error" />, name: 'Delete All Classes',
+      action: deleteHandler
     },
   ];
 
   return (
     <Box sx={{ pb: 4 }}>
-      {/* Page Header */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: 3,
-          mb: 3,
-          borderRadius: '16px',
-          border: '1px solid #e2e8f0',
-          backgroundColor: '#ffffff',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <Box sx={{ width: 44, height: 44, borderRadius: '12px', background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.1) 0%, rgba(99, 102, 241, 0.05) 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <ClassIcon sx={{ color: '#4f46e5' }} />
-          </Box>
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a' }}>
-              Classes Management
-            </Typography>
-            <Typography variant="caption" sx={{ color: '#64748b' }}>
-              View and organize academic grades and section divisions.
-            </Typography>
-          </Box>
-        </Box>
-
-        <GreenButton variant="contained" startIcon={<AddIcon />} onClick={() => navigate("/Admin/addclass")}>
-          Create New Class
-        </GreenButton>
-      </Paper>
+      <PageHeader
+        title="Classes Management"
+        subtitle="Organize academic grades, divisions, and class-level rosters."
+        icon={<ClassOutlinedIcon />}
+        actions={
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate("/Admin/addclass")}>
+            Create New Class
+          </Button>
+        }
+      />
 
       {loading ? (
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 8, gap: 2 }}>
-          <CircularProgress size={32} />
-          <Typography variant="body1" sx={{ color: '#64748b', fontWeight: 600 }}>Loading Classes...</Typography>
-        </Box>
+        <LoadingState variant="table" rows={5} />
       ) : getresponse || sclassRows.length === 0 ? (
-        <Paper
-          elevation={0}
-          sx={{
-            p: 6,
-            textAlign: 'center',
-            borderRadius: '16px',
-            border: '1px border-dashed #cbd5e1',
-            backgroundColor: '#ffffff',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-          }}
-        >
-          <ClassIcon sx={{ fontSize: 48, color: '#94a3b8', mb: 1.5 }} />
-          <Typography variant="h6" sx={{ fontWeight: 700, color: '#334155' }}>
-            No Classes Added Yet
-          </Typography>
-          <Typography variant="body2" sx={{ color: '#64748b', mt: 0.5, mb: 3 }}>
-            Start by adding your first academic class or grade section.
-          </Typography>
-          <GreenButton variant="contained" startIcon={<AddIcon />} onClick={() => navigate("/Admin/addclass")}>
-            Add First Class
-          </GreenButton>
-        </Paper>
+        <EmptyState
+          icon={<ClassOutlinedIcon fontSize="large" />}
+          title="No Classes Added Yet"
+          description="Create your first academic class or grade section to start enrolling students and subjects."
+          action={
+            <Button variant="contained" startIcon={<AddIcon />} onClick={() => navigate("/Admin/addclass")}>
+              Add First Class
+            </Button>
+          }
+        />
       ) : (
         <>
-          <TableTemplate buttonHaver={SclassButtonHaver} columns={sclassColumns} rows={sclassRows} />
+          <TableTemplate buttonHaver={SclassButtonHaver} columns={sclassColumns} rows={sclassRows} title="Classes Directory" />
           <SpeedDialTemplate actions={actions} />
         </>
       )}
@@ -212,20 +171,3 @@ const ShowClasses = () => {
 };
 
 export default ShowClasses;
-
-const styles = {
-  styledPaper: {
-    overflow: 'visible',
-    filter: 'drop-shadow(0px 4px 16px rgba(15, 23, 42, 0.12))',
-    mt: 1,
-    borderRadius: '12px',
-    border: '1px solid #e2e8f0',
-  }
-};
-
-const ButtonContainer = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-`;

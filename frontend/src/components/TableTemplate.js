@@ -2,14 +2,22 @@ import React, { useState } from 'react';
 import { StyledTableCell, StyledTableRow } from './styles';
 import {
     Table, TableBody, TableContainer, TableHead, TablePagination, Paper, Box,
-    TextField, InputAdornment, Button, Typography, Stack
+    TextField, InputAdornment, Button, Typography, Stack, IconButton, Chip, useTheme
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
+import CloseIcon from '@mui/icons-material/Close';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import DescriptionIcon from '@mui/icons-material/Description';
 import { exportToPDF, exportToExcel } from '../utils/exportUtils';
 
-const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows = [], title = 'EduFlow Records' }) => {
+const TableTemplate = ({
+    buttonHaver: ButtonHaver,
+    columns,
+    rows = [],
+    title = 'EduFlow Records',
+    showActions = true,
+}) => {
+    const theme = useTheme();
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(5);
     const [searchTerm, setSearchTerm] = useState('');
@@ -18,7 +26,7 @@ const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows = [], title = '
         if (!searchTerm.trim()) return true;
         return columns.some(col => {
             const val = row[col.id];
-            return val && String(val).toLowerCase().includes(searchTerm.toLowerCase());
+            return val !== undefined && val !== null && String(val).toLowerCase().includes(searchTerm.toLowerCase());
         });
     });
 
@@ -38,8 +46,17 @@ const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows = [], title = '
     };
 
     return (
-        <Paper elevation={0} sx={{ width: '100%', overflow: 'hidden', border: '1px solid #e2e8f0', borderRadius: '16px' }}>
-            {/* Toolbar: Search + Export Buttons */}
+        <Paper
+            elevation={0}
+            sx={{
+                width: '100%',
+                overflow: 'hidden',
+                border: `1px solid ${theme.palette.divider}`,
+                borderRadius: '16px',
+                backgroundColor: 'background.paper',
+            }}
+        >
+            {/* Toolbar: Search + Record Count + Export Buttons */}
             <Box
                 sx={{
                     p: 2,
@@ -47,28 +64,50 @@ const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows = [], title = '
                     flexDirection: { xs: 'column', sm: 'row' },
                     alignItems: { xs: 'stretch', sm: 'center' },
                     justifyContent: 'space-between',
-                    gap: 2,
-                    borderBottom: '1px solid #e2e8f0',
+                    gap: 1.5,
+                    borderBottom: `1px solid ${theme.palette.divider}`,
                     backgroundColor: 'background.paper',
                 }}
             >
-                <TextField
-                    size="small"
-                    placeholder="Search records..."
-                    value={searchTerm}
-                    onChange={(e) => {
-                        setSearchTerm(e.target.value);
-                        setPage(0);
-                    }}
-                    InputProps={{
-                        startAdornment: (
-                            <InputAdornment position="start">
-                                <SearchIcon fontSize="small" sx={{ color: 'text.secondary' }} />
-                            </InputAdornment>
-                        ),
-                    }}
-                    sx={{ maxWidth: 320 }}
-                />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                    <TextField
+                        size="small"
+                        placeholder="Search records..."
+                        value={searchTerm}
+                        onChange={(e) => {
+                            setSearchTerm(e.target.value);
+                            setPage(0);
+                        }}
+                        InputProps={{
+                            startAdornment: (
+                                <InputAdornment position="start">
+                                    <SearchIcon fontSize="small" sx={{ color: 'text.secondary' }} />
+                                </InputAdornment>
+                            ),
+                            endAdornment: searchTerm && (
+                                <InputAdornment position="end">
+                                    <IconButton
+                                        size="small"
+                                        aria-label="Clear search"
+                                        onClick={() => {
+                                            setSearchTerm('');
+                                            setPage(0);
+                                        }}
+                                    >
+                                        <CloseIcon fontSize="small" />
+                                    </IconButton>
+                                </InputAdornment>
+                            ),
+                        }}
+                        sx={{ minWidth: { xs: '100%', sm: 260 } }}
+                    />
+                    <Chip
+                        label={`${filteredRows.length} ${filteredRows.length === 1 ? 'record' : 'records'}`}
+                        size="small"
+                        variant="outlined"
+                        sx={{ fontSize: '0.75rem', fontWeight: 600, color: 'text.secondary' }}
+                    />
+                </Box>
 
                 <Stack direction="row" spacing={1}>
                     <Button
@@ -76,45 +115,49 @@ const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows = [], title = '
                         variant="outlined"
                         startIcon={<PictureAsPdfIcon fontSize="small" sx={{ color: '#ef4444' }} />}
                         onClick={handleExportPDF}
-                        sx={{ borderRadius: '8px', fontSize: '0.8rem' }}
+                        disabled={filteredRows.length === 0}
+                        sx={{ borderRadius: '8px', fontSize: '0.78rem', py: 0.6 }}
                     >
-                        Export PDF
+                        PDF
                     </Button>
                     <Button
                         size="small"
                         variant="outlined"
                         startIcon={<DescriptionIcon fontSize="small" sx={{ color: '#10b981' }} />}
                         onClick={handleExportExcel}
-                        sx={{ borderRadius: '8px', fontSize: '0.8rem' }}
+                        disabled={filteredRows.length === 0}
+                        sx={{ borderRadius: '8px', fontSize: '0.78rem', py: 0.6 }}
                     >
-                        Export Excel
+                        Excel
                     </Button>
                 </Stack>
             </Box>
 
             <TableContainer sx={{ maxHeight: 540 }}>
-                <Table stickyHeader aria-label="sticky table">
+                <Table stickyHeader aria-label={title}>
                     <TableHead>
                         <StyledTableRow>
                             {columns.map((column) => (
                                 <StyledTableCell
                                     key={column.id}
                                     align={column.align}
-                                    style={{ minWidth: column.minWidth, fontWeight: 700 }}
+                                    style={{ minWidth: column.minWidth }}
                                 >
                                     {column.label}
                                 </StyledTableCell>
                             ))}
-                            <StyledTableCell align="center" style={{ fontWeight: 700 }}>
-                                Actions
-                            </StyledTableCell>
+                            {showActions && ButtonHaver && (
+                                <StyledTableCell align="center">
+                                    Actions
+                                </StyledTableCell>
+                            )}
                         </StyledTableRow>
                     </TableHead>
                     <TableBody>
                         {filteredRows.length === 0 ? (
                             <StyledTableRow>
-                                <StyledTableCell colSpan={columns.length + 1} align="center" sx={{ py: 4 }}>
-                                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                                <StyledTableCell colSpan={columns.length + (showActions && ButtonHaver ? 1 : 0)} align="center" sx={{ py: 5 }}>
+                                    <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 500 }}>
                                         No matching records found.
                                     </Typography>
                                 </StyledTableCell>
@@ -122,9 +165,9 @@ const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows = [], title = '
                         ) : (
                             filteredRows
                                 .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                                .map((row) => {
+                                .map((row, rowIndex) => {
                                     return (
-                                        <StyledTableRow hover role="checkbox" tabIndex={-1} key={row.id || Math.random()}>
+                                        <StyledTableRow hover role="checkbox" tabIndex={-1} key={row.id || rowIndex}>
                                             {columns.map((column) => {
                                                 const value = row[column.id];
                                                 return (
@@ -137,11 +180,13 @@ const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows = [], title = '
                                                     </StyledTableCell>
                                                 );
                                             })}
-                                            <StyledTableCell align="center">
-                                                <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}>
-                                                    <ButtonHaver row={row} />
-                                                </Box>
-                                            </StyledTableCell>
+                                            {showActions && ButtonHaver && (
+                                                <StyledTableCell align="center">
+                                                    <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                                                        <ButtonHaver row={row} />
+                                                    </Box>
+                                                </StyledTableCell>
+                                            )}
                                         </StyledTableRow>
                                     );
                                 })
@@ -161,7 +206,7 @@ const TableTemplate = ({ buttonHaver: ButtonHaver, columns, rows = [], title = '
                     setPage(0);
                 }}
                 sx={{
-                    borderTop: '1px solid #e2e8f0',
+                    borderTop: `1px solid ${theme.palette.divider}`,
                     color: 'text.secondary',
                 }}
             />

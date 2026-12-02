@@ -27,7 +27,7 @@
   },
   "scripts": {
     "start": "react-scripts start",
-    "build": "react-scripts build",
+    "build": "node scripts/build-production.js",
     "test": "react-scripts test",
     "eject": "react-scripts eject"
   },
@@ -51,5 +51,8 @@
   },
   "devDependencies": {
     "webpack": "^5.81.0"
+  },
+  "engines": {
+    "node": ">=20 <23"
   }
 }

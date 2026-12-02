@@ -6,7 +6,7 @@ const createNotification = async (req, res) => {
         const result = await notification.save();
         res.status(200).send(result);
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -23,7 +23,7 @@ const getNotifications = async (req, res) => {
         const notifications = await Notification.find(filter).sort({ createdAt: -1 });
         res.status(200).send(notifications);
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -44,7 +44,7 @@ const markNotificationRead = async (req, res) => {
 
         res.status(200).send(notification);
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 

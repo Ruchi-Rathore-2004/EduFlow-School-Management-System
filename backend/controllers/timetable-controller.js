@@ -10,7 +10,7 @@ const addTimetableItem = async (req, res) => {
             .populate('teacher', 'name');
         res.status(200).send(populated);
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -26,7 +26,7 @@ const getTimetableByClass = async (req, res) => {
             res.send({ message: "No timetable entries found" });
         }
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -42,7 +42,7 @@ const getTimetableBySchool = async (req, res) => {
             res.send({ message: "No timetable entries found" });
         }
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -51,7 +51,7 @@ const deleteTimetableItem = async (req, res) => {
         const result = await Timetable.findByIdAndDelete(req.params.id);
         res.send(result);
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 

@@ -15,10 +15,19 @@ import {
   CircularProgress,
   Button,
   Chip,
+  Alert,
 } from '@mui/material';
-import { Visibility, VisibilityOff, Person, School, Email, Lock, CheckCircle } from '@mui/icons-material';
+import {
+  Visibility,
+  VisibilityOff,
+  PersonOutline,
+  SchoolOutlined,
+  EmailOutlined,
+  LockOutlined,
+  CheckCircleOutline,
+  ArrowBack,
+} from '@mui/icons-material';
 import { registerUser } from '../../redux/userRelated/userHandle';
-import styled from 'styled-components';
 import Popup from '../../components/Popup';
 import EduFlowLogo from '../../components/EduFlowLogo';
 
@@ -32,6 +41,7 @@ const AdminRegisterPage = () => {
     const [loader, setLoader] = useState(false);
     const [showPopup, setShowPopup] = useState(false);
     const [message, setMessage] = useState("");
+    const [inlineError, setInlineError] = useState("");
 
     const [emailError, setEmailError] = useState(false);
     const [passwordError, setPasswordError] = useState(false);
@@ -41,10 +51,11 @@ const AdminRegisterPage = () => {
 
     const handleSubmit = (event) => {
         event.preventDefault();
+        setInlineError("");
 
-        const name = event.target.adminName.value;
-        const schoolName = event.target.schoolName.value;
-        const email = event.target.email.value;
+        const name = event.target.adminName.value.trim();
+        const schoolName = event.target.schoolName.value.trim();
+        const email = event.target.email.value.trim();
         const password = event.target.password.value;
 
         if (!name || !schoolName || !email || !password) {
@@ -52,6 +63,7 @@ const AdminRegisterPage = () => {
             if (!schoolName) setSchoolNameError(true);
             if (!email) setEmailError(true);
             if (!password) setPasswordError(true);
+            setInlineError("Please complete all required institution fields.");
             return;
         }
 
@@ -62,6 +74,7 @@ const AdminRegisterPage = () => {
 
     const handleInputChange = (event) => {
         const { name } = event.target;
+        setInlineError("");
         if (name === 'email') setEmailError(false);
         if (name === 'password') setPasswordError(false);
         if (name === 'adminName') setAdminNameError(false);
@@ -73,27 +86,41 @@ const AdminRegisterPage = () => {
             navigate('/Admin/dashboard');
         } else if (status === 'failed') {
             setMessage(response || "Registration Failed");
+            setInlineError(response || "Registration failed. Please check your details.");
             setShowPopup(true);
             setLoader(false);
         } else if (status === 'error') {
             setMessage("Network Error");
+            setInlineError("Network error. Please verify your connection.");
             setShowPopup(true);
             setLoader(false);
         }
     }, [status, currentUser, currentRole, navigate, error, response]);
 
+    if (process.env.NODE_ENV === 'production') {
+        return (
+            <Grid container component="main" sx={{ minHeight: '100vh', backgroundColor: 'background.default', justifyContent: 'center', alignItems: 'center', p: 3 }}>
+                <Box sx={{ width: '100%', maxWidth: 520, p: { xs: 3, sm: 5 }, borderRadius: 4, bgcolor: 'background.paper', boxShadow: 4 }}>
+                    <EduFlowLogo size="large" />
+                    <Alert severity="info" sx={{ my: 3 }}>
+                        Administrator onboarding is controlled. Contact your EduFlow deployment administrator to set up the first school account.
+                    </Alert>
+                    <Button component={Link} to="/Adminlogin" variant="contained" fullWidth>Admin login</Button>
+                </Box>
+            </Grid>
+        );
+    }
     return (
-        <Grid container component="main" sx={{ height: '100vh', backgroundColor: '#f8fafc' }}>
+        <Grid container component="main" sx={{ minHeight: '100vh', backgroundColor: 'background.default' }}>
             {/* Left Column Showcase */}
             <Grid
                 item
                 xs={false}
-                sm={4}
                 md={6}
                 sx={{
-                    backgroundColor: '#0f172a',
-                    backgroundImage: 'radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.15) 0%, rgba(15, 23, 42, 1) 90%)',
-                    display: { xs: 'none', sm: 'flex' },
+                    backgroundColor: '#0b1120',
+                    backgroundImage: 'radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.18) 0%, rgba(11, 17, 32, 1) 75%)',
+                    display: { xs: 'none', md: 'flex' },
                     flexDirection: 'column',
                     justifyContent: 'space-between',
                     p: 6,
@@ -101,58 +128,93 @@ const AdminRegisterPage = () => {
                 }}
             >
                 <Box>
-                    <EduFlowLogo size="large" color="light" />
+                    <Link to="/" style={{ display: 'inline-block' }}>
+                        <EduFlowLogo size="large" color="light" />
+                    </Link>
                 </Box>
 
                 <Box sx={{ maxWidth: 460 }}>
                     <Chip
-                        label="Admin Onboarding"
+                        label="Institution Onboarding"
                         sx={{
-                            backgroundColor: 'rgba(99, 102, 241, 0.2)',
-                            color: '#818cf8',
-                            border: '1px solid rgba(99, 102, 241, 0.4)',
-                            fontWeight: 700,
-                            mb: 2,
+                            backgroundColor: 'rgba(99, 102, 241, 0.18)',
+                            color: '#c7d2fe',
+                            border: '1px solid rgba(129, 140, 248, 0.35)',
+                            fontWeight: 600,
+                            mb: 2.5,
                         }}
                     />
-                    <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, lineHeight: 1.2 }}>
-                        Register Your Institution on EduFlow.
+                    <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, lineHeight: 1.15, letterSpacing: '-0.025em' }}>
+                        Launch your school workspace in minutes.
                     </Typography>
-                    <Typography variant="body1" sx={{ color: '#94a3b8', lineHeight: 1.6 }}>
-                        Create a dedicated school environment. Manage classes, register teachers and students, publish notices, and analyze performance data.
+                    <Typography variant="body1" sx={{ color: '#94a3b8', lineHeight: 1.7 }}>
+                        Create a dedicated institutional workspace to organize classes, register teachers and students, publish announcements, and track performance.
                     </Typography>
 
                     <Box sx={{ mt: 4, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                            <CheckCircle sx={{ color: '#10b981', fontSize: 20 }} />
-                            <Typography variant="body2" sx={{ color: '#cbd5e1' }}>Instant School Portal Setup</Typography>
-                        </Box>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                            <CheckCircle sx={{ color: '#10b981', fontSize: 20 }} />
-                            <Typography variant="body2" sx={{ color: '#cbd5e1' }}>Full Administrator Access Controls</Typography>
-                        </Box>
+                        {[
+                            'Instant school portal provisioning',
+                            'Full administrator governance controls',
+                            'Unified faculty, student, and timetable management',
+                        ].map((item) => (
+                            <Box key={item} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                                <CheckCircleOutline sx={{ color: '#10b981', fontSize: 20 }} />
+                                <Typography variant="body2" sx={{ color: '#cbd5e1' }}>{item}</Typography>
+                            </Box>
+                        ))}
                     </Box>
                 </Box>
 
                 <Typography variant="caption" sx={{ color: '#64748b' }}>
-                    © 2026 EduFlow. All rights reserved.
+                    © {new Date().getFullYear()} EduFlow School Management System
                 </Typography>
             </Grid>
 
             {/* Right Registration Form */}
-            <Grid item xs={12} sm={8} md={6} component={Paper} elevation={0} square sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: { xs: 3, sm: 6 }, backgroundColor: '#ffffff' }}>
-                <Box sx={{ width: '100%', maxWidth: 460 }}>
-                    <Box sx={{ mb: 4 }}>
-                        <Box sx={{ display: { xs: 'block', sm: 'none' }, mb: 3 }}>
+            <Grid
+                item
+                xs={12}
+                md={6}
+                component={Paper}
+                elevation={0}
+                square
+                sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    p: { xs: 3, sm: 6 },
+                    backgroundColor: 'background.paper',
+                }}
+            >
+                <Box sx={{ width: '100%', maxWidth: 440 }}>
+                    <Box sx={{ mb: 3.5 }}>
+                        <Box sx={{ display: { xs: 'block', md: 'none' }, mb: 3 }}>
                             <EduFlowLogo size="medium" color="dark" />
                         </Box>
-                        <Typography variant="h4" sx={{ fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em' }}>
-                            Admin Registration
+                        <Chip
+                            label="Admin Setup"
+                            size="small"
+                            sx={{
+                                mb: 1.5,
+                                backgroundColor: '#eef2ff',
+                                color: '#4f46e5',
+                                fontWeight: 700,
+                                fontSize: '0.72rem',
+                            }}
+                        />
+                        <Typography variant="h4" sx={{ fontWeight: 800, color: 'text.primary', letterSpacing: '-0.02em' }}>
+                            Register School Admin
                         </Typography>
-                        <Typography variant="body2" sx={{ color: '#64748b', mt: 1 }}>
-                            Create your administrator account and name your institution.
+                        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.75 }}>
+                            Create your administrator account and configure your institution name.
                         </Typography>
                     </Box>
+
+                    {inlineError && (
+                        <Alert severity="error" sx={{ mb: 2.5, borderRadius: '10px' }}>
+                            {inlineError}
+                        </Alert>
+                    )}
 
                     <Box component="form" noValidate onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                         <TextField
@@ -164,12 +226,12 @@ const AdminRegisterPage = () => {
                             autoComplete="name"
                             autoFocus
                             error={adminNameError}
-                            helperText={adminNameError && 'Name is required'}
+                            helperText={adminNameError ? 'Full Name is required' : ''}
                             onChange={handleInputChange}
                             InputProps={{
                                 startAdornment: (
                                     <InputAdornment position="start">
-                                        <Person sx={{ color: '#64748b' }} />
+                                        <PersonOutline fontSize="small" sx={{ color: 'text.secondary' }} />
                                     </InputAdornment>
                                 ),
                             }}
@@ -183,12 +245,12 @@ const AdminRegisterPage = () => {
                             name="schoolName"
                             autoComplete="off"
                             error={schoolNameError}
-                            helperText={schoolNameError && 'School name is required'}
+                            helperText={schoolNameError ? 'Institution name is required' : ''}
                             onChange={handleInputChange}
                             InputProps={{
                                 startAdornment: (
                                     <InputAdornment position="start">
-                                        <School sx={{ color: '#64748b' }} />
+                                        <SchoolOutlined fontSize="small" sx={{ color: 'text.secondary' }} />
                                     </InputAdornment>
                                 ),
                             }}
@@ -202,12 +264,12 @@ const AdminRegisterPage = () => {
                             name="email"
                             autoComplete="email"
                             error={emailError}
-                            helperText={emailError && 'Email is required'}
+                            helperText={emailError ? 'Email address is required' : ''}
                             onChange={handleInputChange}
                             InputProps={{
                                 startAdornment: (
                                     <InputAdornment position="start">
-                                        <Email sx={{ color: '#64748b' }} />
+                                        <EmailOutlined fontSize="small" sx={{ color: 'text.secondary' }} />
                                     </InputAdornment>
                                 ),
                             }}
@@ -220,20 +282,24 @@ const AdminRegisterPage = () => {
                             label="Password"
                             type={toggle ? 'text' : 'password'}
                             id="password"
-                            autoComplete="current-password"
+                            autoComplete="new-password"
                             error={passwordError}
-                            helperText={passwordError && 'Password is required'}
+                            helperText={passwordError ? 'Password is required' : ''}
                             onChange={handleInputChange}
                             InputProps={{
                                 startAdornment: (
                                     <InputAdornment position="start">
-                                        <Lock sx={{ color: '#64748b' }} />
+                                        <LockOutlined fontSize="small" sx={{ color: 'text.secondary' }} />
                                     </InputAdornment>
                                 ),
                                 endAdornment: (
                                     <InputAdornment position="end">
-                                        <IconButton onClick={() => setToggle(!toggle)} edge="end">
-                                            {toggle ? <Visibility sx={{ color: '#64748b' }} /> : <VisibilityOff sx={{ color: '#64748b' }} />}
+                                        <IconButton
+                                            onClick={() => setToggle(!toggle)}
+                                            edge="end"
+                                            aria-label={toggle ? 'Hide password' : 'Show password'}
+                                        >
+                                            {toggle ? <Visibility fontSize="small" /> : <VisibilityOff fontSize="small" />}
                                         </IconButton>
                                     </InputAdornment>
                                 ),
@@ -241,8 +307,8 @@ const AdminRegisterPage = () => {
                         />
 
                         <FormControlLabel
-                            control={<Checkbox value="remember" color="primary" sx={{ borderRadius: '4px' }} />}
-                            label={<Typography variant="body2" sx={{ color: '#334155' }}>I agree to institutional terms</Typography>}
+                            control={<Checkbox value="remember" color="primary" size="small" />}
+                            label={<Typography variant="body2" sx={{ color: 'text.secondary' }}>I agree to institutional terms</Typography>}
                         />
 
                         <Button
@@ -251,25 +317,35 @@ const AdminRegisterPage = () => {
                             variant="contained"
                             size="large"
                             disabled={loader}
-                            sx={{
-                                py: 1.5,
-                                background: 'linear-gradient(135deg, #4f46e5 0%, #4338ca 100%)',
-                                borderRadius: '10px',
-                                fontWeight: 700,
-                                fontSize: '0.95rem',
-                                mt: 1,
-                            }}
+                            sx={{ py: 1.4, fontWeight: 600, fontSize: '0.95rem' }}
                         >
-                            {loader ? <CircularProgress size={24} color="inherit" /> : "Register School Account"}
+                            {loader ? <CircularProgress size={22} color="inherit" /> : "Register School Account"}
                         </Button>
 
-                        <Box sx={{ mt: 3, textCenter: 'center', display: 'flex', justifyContent: 'center', gap: 1 }}>
-                            <Typography variant="body2" sx={{ color: '#64748b' }}>
+                        <Box sx={{ mt: 2, textAlign: 'center', display: 'flex', justifyContent: 'center', gap: 0.75 }}>
+                            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                                 Already registered?
                             </Typography>
-                            <StyledLink to="/Adminlogin">
-                                Log in
-                            </StyledLink>
+                            <Typography
+                                component={Link}
+                                to="/Adminlogin"
+                                variant="body2"
+                                sx={{ color: 'primary.main', fontWeight: 600, '&:hover': { textDecoration: 'underline' } }}
+                            >
+                                Sign in
+                            </Typography>
+                        </Box>
+
+                        <Box sx={{ mt: 0.5, display: 'flex', justifyContent: 'center' }}>
+                            <Button
+                                component={Link}
+                                to="/"
+                                size="small"
+                                startIcon={<ArrowBack fontSize="small" />}
+                                sx={{ color: 'text.secondary' }}
+                            >
+                                Back to Home
+                            </Button>
                         </Box>
                     </Box>
                 </Box>
@@ -281,13 +357,3 @@ const AdminRegisterPage = () => {
 };
 
 export default AdminRegisterPage;
-
-const StyledLink = styled(Link)`
-  text-decoration: none;
-  color: #4f46e5;
-  font-size: 0.875rem;
-  font-weight: 600;
-  &:hover {
-    text-decoration: underline;
-  }
-`;

@@ -1,9 +1,15 @@
 const bcrypt = require('bcrypt');
 const Student = require('../models/studentSchema.js');
 const Subject = require('../models/subjectSchema.js');
+const { issueToken, setAuthCookies } = require('../middleware/auth.js');
 
 const studentRegister = async (req, res) => {
     try {
+        req.body.name = req.body.name.trim();
+        req.body.rollNum = Number(req.body.rollNum);
+        if (typeof req.body.password !== 'string' || req.body.password.length < 8 || req.body.password.length > 200) {
+            return res.status(400).json({ message: 'Password must be between 8 and 200 characters' });
+        }
         const salt = await bcrypt.genSalt(10);
         const hashedPass = await bcrypt.hash(req.body.password, salt);
 
@@ -29,13 +35,16 @@ const studentRegister = async (req, res) => {
             res.send(result);
         }
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
 const studentLogIn = async (req, res) => {
     try {
-        let student = await Student.findOne({ rollNum: req.body.rollNum, name: req.body.studentName });
+        if (!req.body.rollNum || !req.body.studentName || !req.body.password) {
+            return res.status(400).json({ message: 'Roll number, name, and password are required' });
+        }
+        let student = await Student.findOne({ rollNum: req.body.rollNum, name: req.body.studentName }).select('+password');
         if (student) {
             const validated = await bcrypt.compare(req.body.password, student.password);
             if (validated) {
@@ -44,15 +53,17 @@ const studentLogIn = async (req, res) => {
                 student.password = undefined;
                 student.examResult = undefined;
                 student.attendance = undefined;
-                res.send(student);
+                const response = student.toObject();
+                response.csrfToken = setAuthCookies(res, issueToken(student, 'Student'), student._id);
+                res.send(response);
             } else {
-                res.send({ message: "Invalid password" });
+                res.status(401).send({ message: "Invalid credentials" });
             }
         } else {
-            res.send({ message: "Student not found" });
+            res.status(401).send({ message: "Invalid credentials" });
         }
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -68,7 +79,7 @@ const getStudents = async (req, res) => {
             res.send({ message: "No students found" });
         }
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -81,13 +92,17 @@ const getStudentDetail = async (req, res) => {
             .populate("attendance.subName", "subName sessions");
         if (student) {
             student.password = undefined;
+            if (req.authRole === 'Teacher') {
+                student.examResult = student.examResult.filter((result) => String(result.subName?._id || result.subName) === String(req.authUser.teachSubject));
+                student.attendance = student.attendance.filter((entry) => String(entry.subName?._id || entry.subName) === String(req.authUser.teachSubject));
+            }
             res.send(student);
         }
         else {
             res.send({ message: "No student found" });
         }
     } catch (err) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 }
 
@@ -96,7 +111,7 @@ const deleteStudent = async (req, res) => {
         const result = await Student.findByIdAndDelete(req.params.id)
         res.send(result)
     } catch (error) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 }
 
@@ -109,7 +124,7 @@ const deleteStudents = async (req, res) => {
             res.send(result)
         }
     } catch (error) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 }
 
@@ -122,15 +137,18 @@ const deleteStudentsByClass = async (req, res) => {
             res.send(result)
         }
     } catch (error) {
-        res.status(500).json(err);
+        res.status(500).json({ message: 'Internal server error' });
     }
 }
 
 const updateStudent = async (req, res) => {
     try {
         if (req.body.password) {
+            if (typeof req.body.password !== 'string' || req.body.password.length < 8 || req.body.password.length > 200) {
+                return res.status(400).json({ message: 'Password must be between 8 and 200 characters' });
+            }
             const salt = await bcrypt.genSalt(10)
-            res.body.password = await bcrypt.hash(res.body.password, salt)
+            req.body.password = await bcrypt.hash(req.body.password, salt)
         }
         let result = await Student.findByIdAndUpdate(req.params.id,
             { $set: req.body },
@@ -139,12 +157,16 @@ const updateStudent = async (req, res) => {
         result.password = undefined;
         res.send(result)
     } catch (error) {
-        res.status(500).json(error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 }
 
 const updateExamResult = async (req, res) => {
-    const { subName, marksObtained } = req.body;
+    const { subName } = req.body;
+    const marksObtained = Number(req.body.marksObtained);
+    if (!subName || !Number.isFinite(marksObtained) || marksObtained < 0 || marksObtained > 100) {
+        return res.status(400).json({ message: 'Subject and marks from 0 to 100 are required' });
+    }
 
     try {
         const student = await Student.findById(req.params.id);
@@ -166,12 +188,15 @@ const updateExamResult = async (req, res) => {
         const result = await student.save();
         return res.send(result);
     } catch (error) {
-        res.status(500).json(error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
 const studentAttendance = async (req, res) => {
     const { subName, status, date } = req.body;
+    if (!subName || !['Present', 'Absent'].includes(status) || !date || Number.isNaN(new Date(date).getTime())) {
+        return res.status(400).json({ message: 'Subject, valid date, and attendance status are required' });
+    }
 
     try {
         const student = await Student.findById(req.params.id);
@@ -181,6 +206,7 @@ const studentAttendance = async (req, res) => {
         }
 
         const subject = await Subject.findById(subName);
+        if (!subject) return res.status(404).json({ message: 'Subject not found' });
 
         const existingAttendance = student.attendance.find(
             (a) =>
@@ -206,7 +232,7 @@ const studentAttendance = async (req, res) => {
         const result = await student.save();
         return res.send(result);
     } catch (error) {
-        res.status(500).json(error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -215,12 +241,12 @@ const clearAllStudentsAttendanceBySubject = async (req, res) => {
 
     try {
         const result = await Student.updateMany(
-            { 'attendance.subName': subName },
+            { school: req.scopedDocument.school, 'attendance.subName': subName },
             { $pull: { attendance: { subName } } }
         );
         return res.send(result);
     } catch (error) {
-        res.status(500).json(error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -235,7 +261,7 @@ const clearAllStudentsAttendance = async (req, res) => {
 
         return res.send(result);
     } catch (error) {
-        res.status(500).json(error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -251,7 +277,7 @@ const removeStudentAttendanceBySubject = async (req, res) => {
 
         return res.send(result);
     } catch (error) {
-        res.status(500).json(error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 
@@ -267,7 +293,7 @@ const removeStudentAttendance = async (req, res) => {
 
         return res.send(result);
     } catch (error) {
-        res.status(500).json(error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 };
 

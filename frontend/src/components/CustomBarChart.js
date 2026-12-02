@@ -1,214 +1,126 @@
-// import React from "react";
-// import { BarChart, Bar, XAxis, YAxis, Tooltip } from "recharts";
-
-// const chartData = [
-//     {
-//         name: "Amphibians",
-//         value: 2488,
-//     },
-//     {
-//         name: "Birds",
-//         value: 1445,
-//     },
-//     {
-//         name: "Crustaceans",
-//         value: 743,
-//     },
-// ];
-
-// const dataFormatter = (value) => {
-//     return "$ " + Intl.NumberFormat("us").format(value).toString();
-// };
-// const CustomBarChart = () => {
-//     return (
-//         <BarChart width={500} height={300} data={chartData}>
-//             <XAxis dataKey="name" />
-//             <YAxis />
-//             <Tooltip formatter={dataFormatter} />
-//             <Bar dataKey="value" fill="blue" />
-//         </BarChart>
-//     );
-// };
-
-// export default CustomBarChart
-
-// import React from "react";
-// import { BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from "recharts";
-// import styled from "styled-components";
-
-// const chartData = [
-//     {
-//         subject: "Math",
-//         attendancePercentage: 80,
-//         totalClasses: 50,
-//         attendedClasses: Math.round((80 / 100) * 50),
-//     },
-//     {
-//         subject: "Science",
-//         attendancePercentage: 90,
-//         totalClasses: 60,
-//         attendedClasses: Math.round((90 / 100) * 60),
-//     },
-//     {
-//         subject: "History",
-//         attendancePercentage: 70,
-//         totalClasses: 45,
-//         attendedClasses: Math.round((70 / 100) * 45),
-//     },
-// ];
-
-// const CustomTooltip = styled.div`
-//   background-color: #fff;
-//   border-radius: 4px;
-//   padding: 10px;
-//   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-// `;
-
-// const TooltipText = styled.p`
-//   margin: 0;
-//   font-weight: bold;
-// `;
-
-// const CustomTooltipContent = ({ active, payload }) => {
-//     if (active && payload && payload.length) {
-//         const { subject, attendancePercentage, totalClasses, attendedClasses } = payload[0].payload;
-
-//         return (
-//             <CustomTooltip>
-//                 <TooltipText>{subject}</TooltipText>
-//                 <TooltipText>Attendance: {attendancePercentage}%</TooltipText>
-//                 <TooltipText>Attended Classes: {attendedClasses}</TooltipText>
-//                 <TooltipText>Total Classes: {totalClasses}</TooltipText>
-//             </CustomTooltip>
-//         );
-//     }
-
-//     return null;
-// };
-
-// const colors = ["#0088FE", "#00C49F", "#FFBB28"];
-
-// const CustomBarChart = () => {
-//     return (
-//         <BarChart width={500} height={300} data={chartData}>
-//             <XAxis dataKey="subject" />
-//             <YAxis />
-//             <Tooltip content={<CustomTooltipContent />} />
-//             <Bar dataKey="attendancePercentage">
-//                 {chartData.map((entry, index) => (
-//                     <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
-//                 ))}
-//             </Bar>
-//         </BarChart>
-//     );
-// };
-
-// export default CustomBarChart;
-
 import React from "react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from "recharts";
-import styled from "styled-components";
+import {
+    BarChart,
+    Bar,
+    XAxis,
+    YAxis,
+    Tooltip,
+    Cell,
+    ResponsiveContainer,
+    CartesianGrid,
+    Legend,
+} from "recharts";
+import { Box, Paper, Typography, useTheme } from "@mui/material";
 
-const CustomTooltip = styled.div`
-  background-color: #fff;
-  border-radius: 4px;
-  padding: 10px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-`;
-
-const TooltipText = styled.p`
-  margin: 0;
-  font-weight: bold;
-  color:#1e1e1e;
-`;
-
-const TooltipMain = styled.h2`
-  margin: 0;
-  font-weight: bold;
-  color:#000000;
-`;
+const PALETTE = [
+    "#4f46e5",
+    "#3b82f6",
+    "#6366f1",
+    "#0ea5e9",
+    "#8b5cf6",
+    "#10b981",
+    "#f59e0b",
+];
 
 const CustomTooltipContent = ({ active, payload, dataKey }) => {
+    const theme = useTheme();
     if (active && payload && payload.length) {
-        const { subject, attendancePercentage, totalClasses, attendedClasses, marksObtained, subName } = payload[0].payload;
-
+        const item = payload[0].payload;
         return (
-            <CustomTooltip>
+            <Paper
+                elevation={0}
+                sx={{
+                    p: 1.5,
+                    borderRadius: "10px",
+                    border: `1px solid ${theme.palette.divider}`,
+                    backgroundColor: "background.paper",
+                    boxShadow: "0 10px 24px -4px rgba(15, 23, 42, 0.16)",
+                }}
+            >
                 {dataKey === "attendancePercentage" ? (
                     <>
-                        <TooltipMain>{subject}</TooltipMain>
-                        <TooltipText>Attended: ({attendedClasses}/{totalClasses})</TooltipText>
-                        <TooltipText>{attendancePercentage}%</TooltipText>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "text.primary" }}>
+                            {item.subject}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>
+                            Attended: {item.attendedClasses} / {item.totalClasses} sessions
+                        </Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 700, color: "primary.main", mt: 0.25 }}>
+                            {item.attendancePercentage}% Attendance
+                        </Typography>
                     </>
                 ) : (
                     <>
-                        <TooltipMain>{subName.subName}</TooltipMain>
-                        <TooltipText>Marks: {marksObtained}</TooltipText>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "text.primary" }}>
+                            {item.subName?.subName || item.subject || "Subject"}
+                        </Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 700, color: "primary.main", mt: 0.25 }}>
+                            Marks: {item.marksObtained} / 100
+                        </Typography>
                     </>
                 )}
-            </CustomTooltip>
+            </Paper>
         );
     }
-
     return null;
 };
 
-const CustomBarChart = ({ chartData, dataKey }) => {
-    const subjects = chartData.map((data) => data.subject);
-    const distinctColors = generateDistinctColors(subjects.length);
+const CustomBarChart = ({ chartData = [], dataKey = "marksObtained", height = 320 }) => {
+    const theme = useTheme();
+    const isDark = theme.palette.mode === "dark";
+
+    const formattedData = Array.isArray(chartData)
+        ? chartData.map((d) => ({
+              ...d,
+              numericValue: Number(d[dataKey]) || 0,
+              labelName: dataKey === "marksObtained" ? d.subName?.subName || d.subject || "Subject" : d.subject,
+          }))
+        : [];
+
+    const legendName = dataKey === "attendancePercentage" ? "Attendance (%)" : "Marks Obtained";
 
     return (
-        <BarChart width={500} height={500} data={chartData}>
-            <XAxis dataKey={dataKey === "marksObtained" ? "subName.subName" : "subject"} />
-            <YAxis domain={[0, 100]} />
-            <Tooltip content={<CustomTooltipContent dataKey={dataKey} />} />
-            <Bar dataKey={dataKey}>
-                {chartData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={distinctColors[index]} />
-                ))}
-            </Bar>
-        </BarChart>
+        <Box sx={{ width: "100%", height }}>
+            <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={formattedData} margin={{ top: 12, right: 16, left: -12, bottom: 8 }}>
+                    <CartesianGrid
+                        strokeDasharray="3 3"
+                        vertical={false}
+                        stroke={isDark ? "rgba(148,163,184,0.12)" : "#e2e8f0"}
+                    />
+                    <XAxis
+                        dataKey="labelName"
+                        tick={{ fill: theme.palette.text.secondary, fontSize: 12, fontWeight: 500 }}
+                        axisLine={{ stroke: theme.palette.divider }}
+                        tickLine={false}
+                    />
+                    <YAxis
+                        domain={[0, 100]}
+                        tick={{ fill: theme.palette.text.secondary, fontSize: 12 }}
+                        axisLine={false}
+                        tickLine={false}
+                    />
+                    <Tooltip
+                        cursor={{ fill: isDark ? "rgba(99,102,241,0.08)" : "rgba(79,70,229,0.05)" }}
+                        content={<CustomTooltipContent dataKey={dataKey} />}
+                    />
+                    <Legend
+                        wrapperStyle={{ fontSize: "12px", paddingTop: "8px", color: theme.palette.text.secondary }}
+                    />
+                    <Bar
+                        dataKey="numericValue"
+                        name={legendName}
+                        radius={[8, 8, 0, 0]}
+                        maxBarSize={48}
+                    >
+                        {formattedData.map((_, index) => (
+                            <Cell key={`cell-${index}`} fill={PALETTE[index % PALETTE.length]} />
+                        ))}
+                    </Bar>
+                </BarChart>
+            </ResponsiveContainer>
+        </Box>
     );
-};
-
-// Helper function to generate distinct colors
-const generateDistinctColors = (count) => {
-    const colors = [];
-    const goldenRatioConjugate = 0.618033988749895;
-
-    for (let i = 0; i < count; i++) {
-        const hue = (i * goldenRatioConjugate) % 1;
-        const color = hslToRgb(hue, 0.6, 0.6);
-        colors.push(`rgb(${color[0]}, ${color[1]}, ${color[2]})`);
-    }
-
-    return colors;
-};
-
-// Helper function to convert HSL to RGB
-const hslToRgb = (h, s, l) => {
-    let r, g, b;
-
-    if (s === 0) {
-        r = g = b = l; // Achromatic
-    } else {
-        const hue2rgb = (p, q, t) => {
-            if (t < 0) t += 1;
-            if (t > 1) t -= 1;
-            if (t < 1 / 6) return p + (q - p) * 6 * t;
-            if (t < 1 / 2) return q;
-            if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-            return p;
-        };
-
-        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-        const p = 2 * l - q;
-        r = hue2rgb(p, q, h + 1 / 3);
-        g = hue2rgb(p, q, h);
-        b = hue2rgb(p, q, h - 1 / 3);
-    }
-
-    return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
 };
 
 export default CustomBarChart;
