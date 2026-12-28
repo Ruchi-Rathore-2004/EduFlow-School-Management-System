@@ -36,6 +36,10 @@ const ChooseUser = ({ visitor }) => {
   const [message, setMessage] = useState("");
 
   const navigateHandler = (user) => {
+    if (visitor === 'signup') {
+      navigate({ Admin: '/Adminregister', Teacher: '/TeacherSignup', Student: '/StudentSignup' }[user]);
+      return;
+    }
     if (user === "Admin") {
       if (visitor === "guest") {
         setLoader(true);
@@ -131,7 +135,9 @@ const ChooseUser = ({ visitor }) => {
           <Typography variant="body1" sx={{ color: '#94a3b8', mt: 1, maxWidth: 520 }}>
             {visitor === "guest"
               ? "Select a role below to launch EduFlow immediately in Guest Demo mode."
-              : "Select your role to sign in to your EduFlow account."}
+              : visitor === 'signup'
+                ? "Choose the account type you want to create. Admin setup uses the protected one-time bootstrap process."
+                : "Select your role to sign in to your EduFlow account."}
           </Typography>
 
           {visitor === "guest" && (
@@ -209,7 +215,7 @@ const ChooseUser = ({ visitor }) => {
 
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 3.5, pt: 2, borderTop: '1px solid rgba(148, 163, 184, 0.12)' }}>
                   <Typography variant="body2" sx={{ color: '#f8fafc', fontWeight: 600 }}>
-                    {visitor === 'guest' ? `Demo as ${roleItem.title}` : `Enter ${roleItem.title} Portal`}
+                    {visitor === 'guest' ? `Demo as ${roleItem.title}` : visitor === 'signup' ? `Sign up as ${roleItem.title}` : `Enter ${roleItem.title} Portal`}
                   </Typography>
                   <ArrowForward sx={{ color: roleItem.accentColor, fontSize: 18 }} />
                 </Box>
@@ -236,7 +242,7 @@ const ChooseUser = ({ visitor }) => {
       >
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
           <CircularProgress color="primary" />
-          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Signing into EduFlow Demo...</Typography>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>{visitor === 'guest' ? 'Signing into EduFlow Demo...' : 'Opening account setup...'}</Typography>
         </Box>
       </Backdrop>
 

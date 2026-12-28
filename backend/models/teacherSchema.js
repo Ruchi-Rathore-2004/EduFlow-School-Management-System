@@ -22,7 +22,7 @@ const teacherSchema = new mongoose.Schema({
     school: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'admin',
-        required: true,
+        required: function () { return this.registrationStatus !== 'pending'; },
     },
     teachSubject: {
         type: mongoose.Schema.Types.ObjectId,
@@ -31,7 +31,12 @@ const teacherSchema = new mongoose.Schema({
     teachSclass: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'sclass',
-        required: true,
+        required: function () { return this.registrationStatus !== 'pending'; },
+    },
+    registrationStatus: {
+        type: String,
+        enum: ['pending', 'active'],
+        default: 'active',
     },
     attendance: [{
         date: {

@@ -66,6 +66,38 @@ export const registerStudentAccount = (fields) => async (dispatch) => {
     }
 };
 
+export const registerTeacherAccount = (fields) => async (dispatch) => {
+    dispatch(authRequest());
+    try {
+        const result = await axios.post(`${process.env.REACT_APP_BASE_URL}/TeacherSignUp`, fields, {
+            headers: { 'Content-Type': 'application/json' },
+        });
+        if (result.data?.role === 'Teacher') dispatch(authSuccess(result.data));
+        else dispatch(authFailed(result.data?.message || 'Teacher registration returned an unexpected response.'));
+    } catch (error) {
+        const serverMessage = error.response?.data?.message;
+        if (serverMessage) dispatch(authFailed(serverMessage));
+        else if (error.response) dispatch(authFailed(`Registration request failed (HTTP ${error.response.status}).`));
+        else dispatch(authFailed('Could not initialize secure registration. Check the API proxy and backend availability.'));
+    }
+};
+
+export const registerAdminBootstrap = (fields, bootstrapKey) => async (dispatch) => {
+    dispatch(authRequest());
+    try {
+        const result = await axios.post(`${process.env.REACT_APP_BASE_URL}/AdminBootstrap`, fields, {
+            headers: { 'Content-Type': 'application/json', 'x-admin-bootstrap-key': bootstrapKey },
+        });
+        if (result.data?.role === 'Admin') dispatch(authSuccess(result.data));
+        else dispatch(authFailed(result.data?.message || 'Admin registration returned an unexpected response.'));
+    } catch (error) {
+        const serverMessage = error.response?.data?.message;
+        if (serverMessage) dispatch(authFailed(serverMessage));
+        else if (error.response) dispatch(authFailed(`Registration request failed (HTTP ${error.response.status}).`));
+        else dispatch(authFailed('Could not initialize secure registration. Check the API proxy and backend availability.'));
+    }
+};
+
 export const registerUser = (fields, role) => async (dispatch) => {
     dispatch(authRequest());
 

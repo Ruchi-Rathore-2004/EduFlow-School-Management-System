@@ -6,11 +6,12 @@ import Popup from '../../../components/Popup';
 import { registerUser } from '../../../redux/userRelated/userHandle';
 import { underControl } from '../../../redux/userRelated/userSlice';
 import {
-  Box, Paper, Typography, TextField, Button, Stack, CircularProgress, Chip, InputAdornment, IconButton, useTheme, alpha
+  Alert, Box, Paper, Typography, TextField, Button, Stack, CircularProgress, Chip, InputAdornment, IconButton, useTheme, alpha
 } from '@mui/material';
 import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccountOutlined';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { Visibility, VisibilityOff } from '@mui/icons-material';
+import { apiFetch } from '../../../api';
 
 const AddTeacher = () => {
   const theme = useTheme();
@@ -26,6 +27,44 @@ const AddTeacher = () => {
   useEffect(() => {
     dispatch(getSubjectDetails(subjectID, "Subject"));
   }, [dispatch, subjectID]);
+
+  const [pendingTeachers, setPendingTeachers] = useState([]);
+  const [pendingLoading, setPendingLoading] = useState(true);
+  const [enrollingTeacher, setEnrollingTeacher] = useState('');
+  const [enrollmentMessage, setEnrollmentMessage] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    apiFetch(`${process.env.REACT_APP_BASE_URL}/PendingTeachers`)
+      .then(async (result) => {
+        const data = await result.json();
+        if (!result.ok) throw new Error(data.message || 'Pending teacher accounts could not be loaded');
+        if (active) setPendingTeachers(Array.isArray(data) ? data : []);
+      })
+      .catch((requestError) => { if (active) setEnrollmentMessage(requestError.message); })
+      .finally(() => { if (active) setPendingLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  const assignPendingTeacher = async (teacherId) => {
+    setEnrollingTeacher(teacherId);
+    setEnrollmentMessage('');
+    try {
+      const result = await apiFetch(`${process.env.REACT_APP_BASE_URL}/EnrollTeacher`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ teacherId, teachSubject, teachSclass }),
+      });
+      const data = await result.json();
+      if (!result.ok) throw new Error(data.message || 'Teacher assignment failed');
+      setPendingTeachers((teachers) => teachers.filter((teacher) => teacher._id !== teacherId));
+      setEnrollmentMessage(data.message || 'Teacher assigned successfully');
+    } catch (requestError) {
+      setEnrollmentMessage(requestError.message || 'Teacher assignment failed');
+    } finally {
+      setEnrollingTeacher('');
+    }
+  };
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -101,6 +140,26 @@ const AddTeacher = () => {
             <Chip label={`Class: ${subjectDetails?.sclassName?.sclassName || 'Loading...'}`} size="small" variant="outlined" />
           </Box>
         </Box>
+
+        {enrollmentMessage && <Alert severity={enrollmentMessage.includes('successfully') ? 'success' : 'error'} sx={{ mb: 2 }}>{enrollmentMessage}</Alert>}
+        {!pendingLoading && pendingTeachers.length > 0 && (
+          <Box sx={{ mb: 3, p: 2, border: `1px solid ${theme.palette.divider}`, borderRadius: '12px' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>Teacher sign-ups waiting for assignment</Typography>
+            <Stack spacing={1.25}>
+              {pendingTeachers.map((teacher) => (
+                <Box key={teacher._id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+                  <Box>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{teacher.name}</Typography>
+                    <Typography variant="caption" color="text.secondary">{teacher.email}</Typography>
+                  </Box>
+                  <Button size="small" variant="outlined" disabled={Boolean(enrollingTeacher) || !teachSubject || !teachSclass} onClick={() => assignPendingTeacher(teacher._id)}>
+                    {enrollingTeacher === teacher._id ? <CircularProgress size={18} /> : 'Assign to this subject'}
+                  </Button>
+                </Box>
+              ))}
+            </Stack>
+          </Box>
+        )}
 
         <form onSubmit={submitHandler}>
           <Stack spacing={2.5}>

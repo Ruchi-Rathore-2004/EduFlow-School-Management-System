@@ -380,13 +380,14 @@ const LoginPage = ({ role }) => {
                             </Typography>
                         ) : role === 'Teacher' ? (
                             <Typography variant="body2" sx={{ textAlign: 'center', color: 'text.secondary' }}>
-                                Teacher accounts are created by your school administrator.
+                                New teacher?{' '}
+                                <Link to="/TeacherSignup" style={{ color: 'inherit', fontWeight: 700 }}>Sign up</Link>
                             </Typography>
                         ) : (
                             <Typography variant="body2" sx={{ textAlign: 'center', color: 'text.secondary' }}>
                                 Setting up a school?{' '}
                                 <Link to="/Adminregister" style={{ color: 'inherit', fontWeight: 700 }}>
-                                    View controlled onboarding
+                                    Sign up with one-time bootstrap
                                 </Link>
                             </Typography>
                         )}
@@ -408,22 +409,6 @@ const LoginPage = ({ role }) => {
                         >
                             {guestLoader ? <CircularProgress size={22} color="inherit" /> : `Demo Guest Access (${role})`}
                         </Button>
-
-                        {role === "Admin" && process.env.NODE_ENV !== 'production' && (
-                            <Box sx={{ mt: 2, textAlign: 'center', display: 'flex', justifyContent: 'center', gap: 0.75 }}>
-                                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                                    Don't have an admin account?
-                                </Typography>
-                                <Typography
-                                    component={Link}
-                                    to="/Adminregister"
-                                    variant="body2"
-                                    sx={{ color: 'primary.main', fontWeight: 600, '&:hover': { textDecoration: 'underline' } }}
-                                >
-                                    Sign up
-                                </Typography>
-                            </Box>
-                        )}
 
                         <Box sx={{ mt: 1, display: 'flex', justifyContent: 'center' }}>
                             <Button

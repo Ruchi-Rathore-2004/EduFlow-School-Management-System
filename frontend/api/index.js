@@ -5,6 +5,7 @@ const FORWARDED_REQUEST_HEADERS = [
     'content-type',
     'cookie',
     'x-csrf-token',
+    'x-admin-bootstrap-key',
 ];
 const FORWARDED_RESPONSE_HEADERS = [
     'cache-control',

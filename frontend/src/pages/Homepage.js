@@ -86,7 +86,7 @@ const Homepage = () => {
                             </Button>
                             <Button
                                 component={Link}
-                                to="/StudentSignup"
+                                to="/signup"
                                 variant="outlined"
                                 sx={{ borderRadius: '10px', fontWeight: 600, px: { xs: 1.25, sm: 2 }, py: 1 }}
                             >

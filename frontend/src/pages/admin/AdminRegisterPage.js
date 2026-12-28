@@ -27,7 +27,7 @@ import {
   CheckCircleOutline,
   ArrowBack,
 } from '@mui/icons-material';
-import { registerUser } from '../../redux/userRelated/userHandle';
+import { registerAdminBootstrap } from '../../redux/userRelated/userHandle';
 import Popup from '../../components/Popup';
 import EduFlowLogo from '../../components/EduFlowLogo';
 
@@ -38,6 +38,7 @@ const AdminRegisterPage = () => {
     const { status, currentUser, response, error, currentRole } = useSelector(state => state.user);
 
     const [toggle, setToggle] = useState(false);
+    const [bootstrapKey, setBootstrapKey] = useState('');
     const [loader, setLoader] = useState(false);
     const [showPopup, setShowPopup] = useState(false);
     const [message, setMessage] = useState("");
@@ -58,18 +59,19 @@ const AdminRegisterPage = () => {
         const email = event.target.email.value.trim();
         const password = event.target.password.value;
 
-        if (!name || !schoolName || !email || !password) {
+        const key = event.target.bootstrapKey.value;
+        if (!name || !schoolName || !email || !password || !key) {
             if (!name) setAdminNameError(true);
             if (!schoolName) setSchoolNameError(true);
             if (!email) setEmailError(true);
             if (!password) setPasswordError(true);
-            setInlineError("Please complete all required institution fields.");
+            setInlineError("Complete all fields, including the one-time bootstrap key supplied by your deployment administrator.");
             return;
         }
 
         const fields = { name, email, password, role, schoolName };
         setLoader(true);
-        dispatch(registerUser(fields, role));
+        dispatch(registerAdminBootstrap(fields, key));
     };
 
     const handleInputChange = (event) => {
@@ -97,19 +99,6 @@ const AdminRegisterPage = () => {
         }
     }, [status, currentUser, currentRole, navigate, error, response]);
 
-    if (process.env.NODE_ENV === 'production') {
-        return (
-            <Grid container component="main" sx={{ minHeight: '100vh', backgroundColor: 'background.default', justifyContent: 'center', alignItems: 'center', p: 3 }}>
-                <Box sx={{ width: '100%', maxWidth: 520, p: { xs: 3, sm: 5 }, borderRadius: 4, bgcolor: 'background.paper', boxShadow: 4 }}>
-                    <EduFlowLogo size="large" />
-                    <Alert severity="info" sx={{ my: 3 }}>
-                        Administrator onboarding is controlled. Contact your EduFlow deployment administrator to set up the first school account.
-                    </Alert>
-                    <Button component={Link} to="/Adminlogin" variant="contained" fullWidth>Admin login</Button>
-                </Box>
-            </Grid>
-        );
-    }
     return (
         <Grid container component="main" sx={{ minHeight: '100vh', backgroundColor: 'background.default' }}>
             {/* Left Column Showcase */}
@@ -206,7 +195,7 @@ const AdminRegisterPage = () => {
                             Register School Admin
                         </Typography>
                         <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.75 }}>
-                            Create your administrator account and configure your institution name.
+                            Create the initial administrator account. This one-time setup requires a bootstrap key from your deployment administrator.
                         </Typography>
                     </Box>
 
@@ -234,6 +223,22 @@ const AdminRegisterPage = () => {
                                         <PersonOutline fontSize="small" sx={{ color: 'text.secondary' }} />
                                     </InputAdornment>
                                 ),
+                            }}
+                        />
+
+                        <TextField
+                            required
+                            fullWidth
+                            id="bootstrapKey"
+                            label="One-Time Admin Bootstrap Key"
+                            name="bootstrapKey"
+                            type="password"
+                            autoComplete="off"
+                            value={bootstrapKey}
+                            onChange={(event) => { setBootstrapKey(event.target.value); setInlineError(''); }}
+                            helperText="This key is sent only to the backend and is never saved in the account."
+                            InputProps={{
+                                startAdornment: <InputAdornment position="start"><LockOutlined fontSize="small" sx={{ color: 'text.secondary' }} /></InputAdornment>,
                             }}
                         />
 

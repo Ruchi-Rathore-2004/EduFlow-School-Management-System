@@ -1,7 +1,66 @@
 const bcrypt = require('bcrypt');
 const Teacher = require('../models/teacherSchema.js');
+const Student = require('../models/studentSchema.js');
 const Subject = require('../models/subjectSchema.js');
+const Admin = require('../models/adminSchema.js');
 const { issueToken, setAuthCookies } = require('../middleware/auth.js');
+
+const teacherSignUp = async (req, res) => {
+    try {
+        const name = req.body.name.trim();
+        const email = req.body.email.trim().toLowerCase();
+        const schoolEmail = req.body.schoolEmail.trim().toLowerCase();
+        const school = await Admin.findOne({ email: schoolEmail });
+        if (!school) return res.status(404).json({ message: 'No school administrator was found for that email address' });
+        if (await Teacher.exists({ email }) || await Student.exists({ email }) || await Admin.exists({ email })) {
+            return res.status(409).json({ message: 'An account with this email already exists' });
+        }
+        await Teacher.create({
+            name,
+            email,
+            password: await bcrypt.hash(req.body.password, 10),
+            role: 'Teacher',
+            school: school._id,
+            registrationStatus: 'pending',
+        });
+        req.body = { email, password: req.body.password };
+        return teacherLogIn(req, res);
+    } catch (error) {
+        if (error?.code === 11000) return res.status(409).json({ message: 'An account with this email already exists' });
+        return res.status(500).json({ message: 'Teacher registration could not be completed' });
+    }
+};
+
+const getPendingTeachers = async (req, res) => {
+    try {
+        const teachers = await Teacher.find({ school: req.authUser._id, registrationStatus: 'pending' }).select('name email');
+        return res.json(teachers);
+    } catch (_error) {
+        return res.status(500).json({ message: 'Pending teacher accounts could not be loaded' });
+    }
+};
+
+const enrollPendingTeacher = async (req, res) => {
+    try {
+        const [teacher, subject] = await Promise.all([
+            Teacher.findOne({ _id: req.body.teacherId, school: req.authUser._id, registrationStatus: 'pending' }),
+            Subject.findOne({ _id: req.body.teachSubject, school: req.authUser._id }),
+        ]);
+        if (!teacher) return res.status(404).json({ message: 'Pending teacher account was not found for this school' });
+        if (!subject || String(subject.sclassName) !== String(req.body.teachSclass)) {
+            return res.status(400).json({ message: 'Select a subject belonging to the assigned class' });
+        }
+        if (subject.teacher) return res.status(409).json({ message: 'This subject already has an assigned teacher' });
+        teacher.teachSubject = subject._id;
+        teacher.teachSclass = subject.sclassName;
+        teacher.registrationStatus = 'active';
+        await teacher.save();
+        await Subject.findByIdAndUpdate(subject._id, { teacher: teacher._id });
+        return res.json({ message: 'Teacher account activated and assigned successfully. Ask the teacher to sign out and sign in again.' });
+    } catch (_error) {
+        return res.status(500).json({ message: 'Teacher enrollment could not be completed' });
+    }
+};
 
 const teacherRegister = async (req, res) => {
     const { name, email, password, role, school, teachSubject, teachSclass } = req.body;
@@ -216,6 +275,9 @@ const teacherAttendance = async (req, res) => {
 };
 
 module.exports = {
+    teacherSignUp,
+    getPendingTeachers,
+    enrollPendingTeacher,
     teacherRegister,
     teacherLogIn,
     getTeachers,

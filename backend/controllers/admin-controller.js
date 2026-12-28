@@ -1,10 +1,11 @@
 const bcrypt = require('bcrypt');
 const Admin = require('../models/adminSchema.js');
+const Teacher = require('../models/teacherSchema.js');
+const Student = require('../models/studentSchema.js');
 const { issueToken, setAuthCookies } = require('../middleware/auth.js');
 const AdminBootstrapState = require('../models/adminBootstrapStateSchema.js');
 
 const adminBootstrap = async (req, res) => {
-    if (process.env.NODE_ENV !== 'production') return res.status(404).json({ message: 'Not found' });
     const configuredSecret = process.env.BOOTSTRAP_SECRET || '';
     const providedSecret = req.get('x-admin-bootstrap-key') || '';
     const configuredBytes = Buffer.from(configuredSecret, 'utf8');
@@ -33,6 +34,11 @@ const adminBootstrap = async (req, res) => {
 
         const email = req.body.email.trim().toLowerCase();
         const schoolName = req.body.schoolName.trim();
+        if (await Teacher.exists({ email }) || await Student.exists({ email })) {
+            await AdminBootstrapState.deleteOne({ _id: 'initial-admin' });
+            claimAcquired = false;
+            return res.status(409).json({ message: 'An account with this email already exists' });
+        }
         const password = await bcrypt.hash(req.body.password, 10);
         const admin = new Admin({ name: req.body.name.trim(), email, schoolName, password, role: 'Admin' });
         await admin.save();

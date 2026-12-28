@@ -2,14 +2,18 @@ const bcrypt = require('bcrypt');
 const Student = require('../models/studentSchema.js');
 const Sclass = require('../models/sclassSchema.js');
 const Subject = require('../models/subjectSchema.js');
+const Teacher = require('../models/teacherSchema.js');
+const Admin = require('../models/adminSchema.js');
 const { issueToken, setAuthCookies } = require('../middleware/auth.js');
 
 const studentSignUp = async (req, res) => {
     try {
         const name = req.body.name.trim();
         const email = req.body.email.trim().toLowerCase();
-        const existingStudent = await Student.findOne({ email });
-        if (existingStudent) return res.status(409).json({ message: 'An account with this email already exists' });
+        const existingAccount = await Promise.all([
+            Student.exists({ email }), Teacher.exists({ email }), Admin.exists({ email }),
+        ]);
+        if (existingAccount.some(Boolean)) return res.status(409).json({ message: 'An account with this email already exists' });
 
         const student = new Student({
             name,

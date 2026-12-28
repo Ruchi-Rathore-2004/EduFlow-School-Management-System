@@ -16,7 +16,7 @@ const Complain = require('../models/complainSchema.js');
 const Timetable = require('../models/timetableSchema.js');
 const Notification = require('../models/notificationSchema.js');
 
-const { adminRegister, adminBootstrap, adminLogIn, getAdminDetail, updateAdmin } = require('../controllers/admin-controller.js');
+const { adminBootstrap, adminLogIn, getAdminDetail, updateAdmin } = require('../controllers/admin-controller.js');
 const { chatWithAI } = require('../controllers/chatController.js');
 const { forgotPassword, resetPassword } = require('../controllers/auth-controller.js');
 const { demoLogIn } = require('../controllers/demo-controller.js');
@@ -35,6 +35,7 @@ const {
     deleteSubject, freeSubjectList, allSubjects, deleteSubjects,
 } = require('../controllers/subject-controller.js');
 const {
+    teacherSignUp, getPendingTeachers, enrollPendingTeacher,
     teacherRegister, teacherLogIn, getTeachers, getTeacherDetail, updateTeacher,
     deleteTeachers, deleteTeachersByClass, deleteTeacher, updateTeacherSubject,
     teacherAttendance,
@@ -60,10 +61,7 @@ const academicWrite = academicWriteScope(Student, Subject);
 
 // Public entry points. Student accounts start pending enrollment; public Admin and Teacher registration stays disabled.
 router.get('/CsrfToken', getCsrfToken);
-router.post('/AdminReg', rateLimit({ max: 5, windowMs: 60 * 60 * 1000 }), (req, res, next) => {
-    if (process.env.NODE_ENV === 'production') return res.status(403).json({ message: 'Public admin registration is disabled. Use the controlled bootstrap process.' });
-    return next();
-}, validateFields({ name: 'string', email: 'email', password: 'password', schoolName: 'string' }), adminRegister);
+router.post('/AdminReg', rateLimit({ max: 5, windowMs: 60 * 60 * 1000 }), (_req, res) => res.status(403).json({ message: 'Public admin registration is disabled. Use the protected one-time bootstrap process.' }));
 router.post('/AdminBootstrap', rateLimit({ max: 3, windowMs: 60 * 60 * 1000 }), validateFields({ name: 'string', email: 'email', password: 'password', schoolName: 'string' }), adminBootstrap);
 router.post('/AdminLogin', rateLimit({ max: 10, windowMs: 15 * 60 * 1000 }), validateFields({ email: 'email', password: 'string' }), adminLogIn);
 router.post('/TeacherLogin', rateLimit({ max: 10, windowMs: 15 * 60 * 1000 }), validateFields({ email: 'email', password: 'string' }), teacherLogIn);
@@ -74,6 +72,7 @@ router.post('/StudentLogin', rateLimit({ max: 10, windowMs: 15 * 60 * 1000 }), (
     return validateFields(rules)(req, res, next);
 }, studentLogIn);
 router.post('/StudentSignUp', rateLimit({ max: 5, windowMs: 60 * 60 * 1000 }), validateFields({ name: 'string', email: 'email', password: 'password' }), studentSignUp);
+router.post('/TeacherSignUp', rateLimit({ max: 5, windowMs: 60 * 60 * 1000 }), validateFields({ name: 'string', email: 'email', password: 'password', schoolEmail: 'email' }), teacherSignUp);
 router.post('/DemoLogin', rateLimit({ max: 20, windowMs: 15 * 60 * 1000 }), demoLogIn);
 router.post('/ForgotPassword', rateLimit({ max: 5, windowMs: 15 * 60 * 1000 }), forgotPassword);
 router.post('/ResetPassword', rateLimit({ max: 5, windowMs: 15 * 60 * 1000 }), resetPassword);
@@ -85,9 +84,11 @@ router.post('/Logout', (_req, res) => {
     return res.status(200).json({ message: 'Logged out' });
 });
 router.post('/EnrollStudent', requireRoles('Admin'), validateFields({ email: 'email', classId: 'string', rollNum: 'positiveInteger' }), enrollPendingStudent);
+router.get('/PendingTeachers', requireRoles('Admin'), getPendingTeachers);
+router.post('/EnrollTeacher', requireRoles('Admin'), validateFields({ teacherId: 'string', teachSubject: 'string', teachSclass: 'string' }), enrollPendingTeacher);
 router.use((req, res, next) => {
-    if (req.authRole === 'Student' && req.authUser.enrollmentStatus === 'pending') {
-        return res.status(403).json({ message: 'Your account is waiting for school enrollment. Contact your school administrator.' });
+    if ((req.authRole === 'Student' && req.authUser.enrollmentStatus === 'pending') || (req.authRole === 'Teacher' && req.authUser.registrationStatus === 'pending')) {
+        return res.status(403).json({ message: 'Your account is waiting for school assignment. Contact your school administrator.' });
     }
     return next();
 });
