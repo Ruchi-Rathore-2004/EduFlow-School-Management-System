@@ -16,7 +16,7 @@ const adminBootstrap = async (req, res) => {
 
     let claimAcquired = false;
     try {
-        if (await Admin.exists({})) return res.status(409).json({ message: 'Admin bootstrap is already closed' });
+        if (await Admin.exists({ isDemo: { $ne: true } })) return res.status(409).json({ message: 'Admin bootstrap is already closed' });
         await AdminBootstrapState.deleteOne({ _id: 'initial-admin', claimedAt: { $lt: new Date(Date.now() - 15 * 60 * 1000) } });
         try {
             await AdminBootstrapState.create({ _id: 'initial-admin' });
@@ -25,7 +25,7 @@ const adminBootstrap = async (req, res) => {
             if (error && error.code === 11000) return res.status(409).json({ message: 'Admin bootstrap is already claimed' });
             throw error;
         }
-        if (await Admin.exists({})) {
+        if (await Admin.exists({ isDemo: { $ne: true } })) {
             await AdminBootstrapState.deleteOne({ _id: 'initial-admin' });
             claimAcquired = false;
             return res.status(409).json({ message: 'Admin bootstrap is already closed' });
@@ -42,7 +42,7 @@ const adminBootstrap = async (req, res) => {
         response.csrfToken = setAuthCookies(res, issueToken(admin, 'Admin'), admin._id);
         return res.status(201).json(response);
     } catch (error) {
-        if (claimAcquired && !(await Admin.exists({}).catch(() => true))) {
+        if (claimAcquired && !(await Admin.exists({ isDemo: { $ne: true } }).catch(() => true))) {
             await AdminBootstrapState.deleteOne({ _id: 'initial-admin' }).catch(() => {});
         }
         if (error && error.code === 11000) return res.status(409).json({ message: 'An admin with these details already exists' });

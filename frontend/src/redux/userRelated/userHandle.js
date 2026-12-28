@@ -31,6 +31,19 @@ export const loginUser = (fields, role) => async (dispatch) => {
     }
 };
 
+export const loginDemo = (role) => async (dispatch) => {
+    dispatch(authRequest());
+    try {
+        const result = await axios.post(`${process.env.REACT_APP_BASE_URL}/DemoLogin`, { role }, {
+            headers: { 'Content-Type': 'application/json' },
+        });
+        if (result.data.role === role) dispatch(authSuccess(result.data));
+        else dispatch(authFailed(result.data.message || 'Demo login failed.'));
+    } catch (error) {
+        dispatch(authFailed(error.response?.data?.message || 'Demo login failed. Please try again.'));
+    }
+};
+
 export const registerUser = (fields, role) => async (dispatch) => {
     dispatch(authRequest());
 

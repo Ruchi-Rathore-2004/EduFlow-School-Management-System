@@ -6,6 +6,7 @@ const mongoose = require("mongoose");
 const Routes = require("./routes/route.js");
 const { validateTokenConfig } = require('./middleware/auth.js');
 const { rejectMongoOperators } = require('./middleware/security.js');
+const { ensureDemoAccounts } = require('./services/demo-accounts.js');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -49,6 +50,7 @@ async function startServer() {
         mongoUrl = process.env.MONGO_URL || "mongodb://127.0.0.1:27017/smsproject";
     }
     await mongoose.connect(mongoUrl);
+    await ensureDemoAccounts();
     console.log("Connected to MongoDB");
     app.listen(PORT, "0.0.0.0", () => console.log("Server started at port no. " + PORT));
 }

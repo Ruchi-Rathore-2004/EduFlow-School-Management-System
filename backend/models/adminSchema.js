@@ -19,6 +19,11 @@ const adminSchema = new mongoose.Schema({
         type: String,
         default: "Admin"
     },
+    isDemo: {
+        type: Boolean,
+        default: false,
+        select: false,
+    },
     schoolName: {
         type: String,
         unique: true,

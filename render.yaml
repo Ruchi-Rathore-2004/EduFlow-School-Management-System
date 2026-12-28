@@ -13,10 +13,28 @@ services:
       - key: MONGO_URL
         sync: false
       - key: FRONTEND_URL
-        sync: false
+        value: https://edu-flow-school-management-system.vercel.app
       - key: JWT_SECRET
         sync: false
       - key: BOOTSTRAP_SECRET
         sync: false
       - key: NVIDIA_API_KEY
+        sync: false
+      - key: DEMO_MODE_ENABLED
+        value: "true"
+      - key: DEMO_SCHOOL_NAME
+        value: EduFlow Demo School
+      - key: DEMO_ADMIN_EMAIL
+        sync: false
+      - key: DEMO_ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_TEACHER_EMAIL
+        sync: false
+      - key: DEMO_TEACHER_PASSWORD
+        sync: false
+      - key: DEMO_STUDENT_NAME
+        sync: false
+      - key: DEMO_STUDENT_ROLL_NUM
+        value: "1"
+      - key: DEMO_STUDENT_PASSWORD
         sync: false

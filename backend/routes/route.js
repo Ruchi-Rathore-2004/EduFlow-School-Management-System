@@ -19,6 +19,7 @@ const Notification = require('../models/notificationSchema.js');
 const { adminRegister, adminBootstrap, adminLogIn, getAdminDetail, updateAdmin } = require('../controllers/admin-controller.js');
 const { chatWithAI } = require('../controllers/chatController.js');
 const { forgotPassword, resetPassword } = require('../controllers/auth-controller.js');
+const { demoLogIn } = require('../controllers/demo-controller.js');
 const { sclassCreate, sclassList, deleteSclass, deleteSclasses, getSclassDetail, getSclassStudents } = require('../controllers/class-controller.js');
 const { complainCreate, complainList } = require('../controllers/complain-controller.js');
 const { noticeCreate, noticeList, deleteNotices, deleteNotice, updateNotice } = require('../controllers/notice-controller.js');
@@ -66,6 +67,7 @@ router.post('/AdminBootstrap', rateLimit({ max: 3, windowMs: 60 * 60 * 1000 }), 
 router.post('/AdminLogin', rateLimit({ max: 10, windowMs: 15 * 60 * 1000 }), validateFields({ email: 'email', password: 'string' }), adminLogIn);
 router.post('/TeacherLogin', rateLimit({ max: 10, windowMs: 15 * 60 * 1000 }), validateFields({ email: 'email', password: 'string' }), teacherLogIn);
 router.post('/StudentLogin', rateLimit({ max: 10, windowMs: 15 * 60 * 1000 }), validateFields({ studentName: 'string', password: 'string', rollNum: 'positiveInteger' }), studentLogIn);
+router.post('/DemoLogin', rateLimit({ max: 20, windowMs: 15 * 60 * 1000 }), demoLogIn);
 router.post('/ForgotPassword', rateLimit({ max: 5, windowMs: 15 * 60 * 1000 }), forgotPassword);
 router.post('/ResetPassword', rateLimit({ max: 5, windowMs: 15 * 60 * 1000 }), resetPassword);
 
