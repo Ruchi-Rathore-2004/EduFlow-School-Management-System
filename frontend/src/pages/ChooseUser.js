@@ -29,7 +29,7 @@ const ChooseUser = ({ visitor }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const { status, currentUser, currentRole } = useSelector(state => state.user);
+  const { status, currentUser, currentRole, response } = useSelector(state => state.user);
 
   const [loader, setLoader] = useState(false);
   const [showPopup, setShowPopup] = useState(false);
@@ -71,10 +71,10 @@ const ChooseUser = ({ visitor }) => {
       }
     } else if (status === 'error' || status === 'failed') {
       setLoader(false);
-      setMessage("Network Error / Invalid Credentials");
+      setMessage(response || "Demo login failed. Please try again.");
       setShowPopup(true);
     }
-  }, [status, currentRole, navigate, currentUser]);
+  }, [status, currentRole, navigate, currentUser, response]);
 
   const roles = [
     {

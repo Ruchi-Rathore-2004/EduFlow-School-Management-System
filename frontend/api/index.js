@@ -33,8 +33,15 @@ module.exports = async function apiProxy(req, res) {
     if (!ALLOWED_METHODS.has(req.method)) return res.status(405).json({ message: 'Method not allowed' });
 
     const incoming = new URL(req.url, 'https://vercel.invalid');
-    const path = incoming.pathname.replace(/^\/api(?=\/|$)/, '') || '/';
-    const target = new URL(`${path}${incoming.search}`, backend.origin);
+    const forwardedPath = incoming.searchParams.get('__proxy_path');
+    if (!forwardedPath || forwardedPath.startsWith('/') || forwardedPath.includes('\\') || forwardedPath.split('/').some((part) => part === '.' || part === '..')) {
+        return res.status(400).json({ message: 'Invalid API path' });
+    }
+    const target = new URL(backend.origin);
+    target.pathname = `/${forwardedPath}`;
+    for (const [name, value] of incoming.searchParams) {
+        if (name !== '__proxy_path') target.searchParams.append(name, value);
+    }
     const headers = new Headers();
     for (const name of FORWARDED_REQUEST_HEADERS) {
         const value = req.headers[name];
