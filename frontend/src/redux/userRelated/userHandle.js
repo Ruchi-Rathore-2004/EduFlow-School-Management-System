@@ -21,13 +21,16 @@ export const loginUser = (fields, role) => async (dispatch) => {
         const result = await axios.post(`${process.env.REACT_APP_BASE_URL}/${role}Login`, fields, {
             headers: { 'Content-Type': 'application/json' },
         });
-        if (result.data.role) {
+        if (result.data?.role) {
             dispatch(authSuccess(result.data));
         } else {
-            dispatch(authFailed(result.data.message));
+            dispatch(authFailed(result.data?.message || 'Sign-in returned an unexpected response.'));
         }
     } catch (error) {
-        dispatch(authFailed(error.response?.data?.message || 'Login failed. Please check your credentials.'));
+        const serverMessage = error.response?.data?.message;
+        if (serverMessage) dispatch(authFailed(serverMessage));
+        else if (error.response) dispatch(authFailed(`Sign-in request failed (HTTP ${error.response.status}).`));
+        else dispatch(authFailed('Could not initialize secure sign-in. Check the API proxy and backend availability.'));
     }
 };
 
@@ -44,6 +47,22 @@ export const loginDemo = (role) => async (dispatch) => {
         if (serverMessage) dispatch(authFailed(serverMessage));
         else if (error.response) dispatch(authFailed(`Demo login request failed (HTTP ${error.response.status}).`));
         else dispatch(authFailed('Could not initialize secure demo login. Check the API proxy and backend availability.'));
+    }
+};
+
+export const registerStudentAccount = (fields) => async (dispatch) => {
+    dispatch(authRequest());
+    try {
+        const result = await axios.post(`${process.env.REACT_APP_BASE_URL}/StudentSignUp`, fields, {
+            headers: { 'Content-Type': 'application/json' },
+        });
+        if (result.data?.role === 'Student') dispatch(authSuccess(result.data));
+        else dispatch(authFailed(result.data?.message || 'Student registration returned an unexpected response.'));
+    } catch (error) {
+        const serverMessage = error.response?.data?.message;
+        if (serverMessage) dispatch(authFailed(serverMessage));
+        else if (error.response) dispatch(authFailed(`Registration request failed (HTTP ${error.response.status}).`));
+        else dispatch(authFailed('Could not initialize secure registration. Check the API proxy and backend availability.'));
     }
 };
 

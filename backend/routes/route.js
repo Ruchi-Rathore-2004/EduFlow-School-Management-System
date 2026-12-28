@@ -24,6 +24,7 @@ const { sclassCreate, sclassList, deleteSclass, deleteSclasses, getSclassDetail,
 const { complainCreate, complainList } = require('../controllers/complain-controller.js');
 const { noticeCreate, noticeList, deleteNotices, deleteNotice, updateNotice } = require('../controllers/notice-controller.js');
 const {
+    studentSignUp, enrollPendingStudent,
     studentRegister, studentLogIn, getStudents, getStudentDetail, deleteStudents,
     deleteStudent, updateStudent, studentAttendance, deleteStudentsByClass,
     updateExamResult, clearAllStudentsAttendanceBySubject, clearAllStudentsAttendance,
@@ -57,7 +58,7 @@ const timetableRecord = modelScope(Timetable, { roles: ['Admin'], kind: 'timetab
 const notificationRecord = modelScope(Notification, { roles: ['Admin', 'Teacher', 'Student'], kind: 'notification' });
 const academicWrite = academicWriteScope(Student, Subject);
 
-// Public entry points. AdminReg creates an isolated school account; all staff/student registration is admin-only.
+// Public entry points. Student accounts start pending enrollment; public Admin and Teacher registration stays disabled.
 router.get('/CsrfToken', getCsrfToken);
 router.post('/AdminReg', rateLimit({ max: 5, windowMs: 60 * 60 * 1000 }), (req, res, next) => {
     if (process.env.NODE_ENV === 'production') return res.status(403).json({ message: 'Public admin registration is disabled. Use the controlled bootstrap process.' });
@@ -66,7 +67,13 @@ router.post('/AdminReg', rateLimit({ max: 5, windowMs: 60 * 60 * 1000 }), (req, 
 router.post('/AdminBootstrap', rateLimit({ max: 3, windowMs: 60 * 60 * 1000 }), validateFields({ name: 'string', email: 'email', password: 'password', schoolName: 'string' }), adminBootstrap);
 router.post('/AdminLogin', rateLimit({ max: 10, windowMs: 15 * 60 * 1000 }), validateFields({ email: 'email', password: 'string' }), adminLogIn);
 router.post('/TeacherLogin', rateLimit({ max: 10, windowMs: 15 * 60 * 1000 }), validateFields({ email: 'email', password: 'string' }), teacherLogIn);
-router.post('/StudentLogin', rateLimit({ max: 10, windowMs: 15 * 60 * 1000 }), validateFields({ studentName: 'string', password: 'string', rollNum: 'positiveInteger' }), studentLogIn);
+router.post('/StudentLogin', rateLimit({ max: 10, windowMs: 15 * 60 * 1000 }), (req, res, next) => {
+    const rules = req.body?.email
+        ? { email: 'email', password: 'password' }
+        : { studentName: 'string', rollNum: 'positiveInteger', password: 'password' };
+    return validateFields(rules)(req, res, next);
+}, studentLogIn);
+router.post('/StudentSignUp', rateLimit({ max: 5, windowMs: 60 * 60 * 1000 }), validateFields({ name: 'string', email: 'email', password: 'password' }), studentSignUp);
 router.post('/DemoLogin', rateLimit({ max: 20, windowMs: 15 * 60 * 1000 }), demoLogIn);
 router.post('/ForgotPassword', rateLimit({ max: 5, windowMs: 15 * 60 * 1000 }), forgotPassword);
 router.post('/ResetPassword', rateLimit({ max: 5, windowMs: 15 * 60 * 1000 }), resetPassword);
@@ -76,6 +83,13 @@ router.use(authenticate, requireCsrf);
 router.post('/Logout', (_req, res) => {
     clearAuthCookies(res);
     return res.status(200).json({ message: 'Logged out' });
+});
+router.post('/EnrollStudent', requireRoles('Admin'), validateFields({ email: 'email', classId: 'string', rollNum: 'positiveInteger' }), enrollPendingStudent);
+router.use((req, res, next) => {
+    if (req.authRole === 'Student' && req.authUser.enrollmentStatus === 'pending') {
+        return res.status(403).json({ message: 'Your account is waiting for school enrollment. Contact your school administrator.' });
+    }
+    return next();
 });
 
 router.post('/Chat', rateLimit({ max: 20, windowMs: 60 * 1000 }), (req, _res, next) => { req.body.userRole = req.authRole; next(); }, chatWithAI);

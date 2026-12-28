@@ -5,9 +5,16 @@ const studentSchema = new mongoose.Schema({
         type: String,
         required: true,
     },
+    email: {
+        type: String,
+        trim: true,
+        lowercase: true,
+        unique: true,
+        sparse: true,
+    },
     rollNum: {
         type: Number,
-        required: true
+        required: function () { return this.enrollmentStatus !== 'pending'; },
     },
     password: {
         type: String,
@@ -17,12 +24,17 @@ const studentSchema = new mongoose.Schema({
     sclassName: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'sclass',
-        required: true,
+        required: function () { return this.enrollmentStatus !== 'pending'; },
     },
     school: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'admin',
-        required: true,
+        required: function () { return this.enrollmentStatus !== 'pending'; },
+    },
+    enrollmentStatus: {
+        type: String,
+        enum: ['pending', 'active'],
+        default: 'active',
     },
     role: {
         type: String,

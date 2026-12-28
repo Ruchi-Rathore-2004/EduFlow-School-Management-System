@@ -1,7 +1,58 @@
 const bcrypt = require('bcrypt');
 const Student = require('../models/studentSchema.js');
+const Sclass = require('../models/sclassSchema.js');
 const Subject = require('../models/subjectSchema.js');
 const { issueToken, setAuthCookies } = require('../middleware/auth.js');
+
+const studentSignUp = async (req, res) => {
+    try {
+        const name = req.body.name.trim();
+        const email = req.body.email.trim().toLowerCase();
+        const existingStudent = await Student.findOne({ email });
+        if (existingStudent) return res.status(409).json({ message: 'An account with this email already exists' });
+
+        const student = new Student({
+            name,
+            email,
+            password: await bcrypt.hash(req.body.password, 10),
+            role: 'Student',
+            enrollmentStatus: 'pending',
+        });
+        await student.save();
+
+        req.body = { email, password: req.body.password };
+        return studentLogIn(req, res);
+    } catch (error) {
+        if (error?.code === 11000) return res.status(409).json({ message: 'An account with this email already exists' });
+        return res.status(500).json({ message: 'Student registration could not be completed' });
+    }
+};
+
+const enrollPendingStudent = async (req, res) => {
+    try {
+        const classDoc = await Sclass.findById(req.body.classId);
+        if (!classDoc) return res.status(404).json({ message: 'Class not found' });
+        if (String(classDoc.school) !== String(req.authUser._id)) return res.status(403).json({ message: 'Class is outside this school' });
+
+        const student = await Student.findOne({ email: req.body.email.trim().toLowerCase(), enrollmentStatus: 'pending' });
+        if (!student) return res.status(404).json({ message: 'No pending student account was found for this email' });
+        const duplicateRoll = await Student.exists({
+            school: req.authUser._id,
+            sclassName: classDoc._id,
+            rollNum: Number(req.body.rollNum),
+        });
+        if (duplicateRoll) return res.status(409).json({ message: 'Roll number already exists in this class' });
+
+        student.school = req.authUser._id;
+        student.sclassName = classDoc._id;
+        student.rollNum = Number(req.body.rollNum);
+        student.enrollmentStatus = 'active';
+        await student.save();
+        return res.json({ message: 'Student enrolled. Ask them to sign out and sign in again.' });
+    } catch (_error) {
+        return res.status(500).json({ message: 'Student enrollment could not be completed' });
+    }
+};
 
 const studentRegister = async (req, res) => {
     try {
@@ -41,10 +92,13 @@ const studentRegister = async (req, res) => {
 
 const studentLogIn = async (req, res) => {
     try {
-        if (!req.body.rollNum || !req.body.studentName || !req.body.password) {
-            return res.status(400).json({ message: 'Roll number, name, and password are required' });
+        const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+        if ((!email && (!req.body.rollNum || !req.body.studentName)) || !req.body.password) {
+            return res.status(400).json({ message: 'Email and password are required' });
         }
-        let student = await Student.findOne({ rollNum: req.body.rollNum, name: req.body.studentName }).select('+password');
+        let student = email
+            ? await Student.findOne({ email }).select('+password')
+            : await Student.findOne({ rollNum: req.body.rollNum, name: req.body.studentName }).select('+password');
         if (student) {
             const validated = await bcrypt.compare(req.body.password, student.password);
             if (validated) {
@@ -299,6 +353,8 @@ const removeStudentAttendance = async (req, res) => {
 
 
 module.exports = {
+    studentSignUp,
+    enrollPendingStudent,
     studentRegister,
     studentLogIn,
     getStudents,

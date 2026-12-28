@@ -41,6 +41,7 @@ const LoginPage = ({ role }) => {
     const { status, currentUser, response, error, currentRole } = useSelector(state => state.user);
 
     const [toggle, setToggle] = useState(false);
+    const [studentEmailMode, setStudentEmailMode] = useState(true);
     const [guestLoader, setGuestLoader] = useState(false);
     const [loader, setLoader] = useState(false);
     const [showPopup, setShowPopup] = useState(false);
@@ -57,7 +58,7 @@ const LoginPage = ({ role }) => {
         event.preventDefault();
         setInlineError("");
 
-        if (role === "Student") {
+        if (role === "Student" && !studentEmailMode) {
             const rollNum = event.target.rollNumber.value.trim();
             const studentName = event.target.studentName.value.trim();
             const password = event.target.password.value;
@@ -235,7 +236,7 @@ const LoginPage = ({ role }) => {
                     )}
 
                     <Box component="form" noValidate onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        {role === "Student" ? (
+                        {role === "Student" && !studentEmailMode ? (
                             <>
                                 <TextField
                                     required
@@ -282,6 +283,7 @@ const LoginPage = ({ role }) => {
                                 id="email"
                                 label="Email Address"
                                 name="email"
+                                type="email"
                                 autoComplete="email"
                                 autoFocus
                                 error={emailError}
@@ -328,6 +330,20 @@ const LoginPage = ({ role }) => {
                             }}
                         />
 
+                        {role === 'Student' && (
+                            <Button
+                                type="button"
+                                size="small"
+                                onClick={() => {
+                                    setStudentEmailMode(!studentEmailMode);
+                                    setInlineError("");
+                                }}
+                                sx={{ alignSelf: 'flex-start', px: 0, minWidth: 0, textTransform: 'none' }}
+                            >
+                                {studentEmailMode ? 'Use legacy name and roll number sign in' : 'Use email sign in'}
+                            </Button>
+                        )}
+
                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                             <FormControlLabel
                                 control={<Checkbox value="remember" color="primary" size="small" />}
@@ -354,6 +370,26 @@ const LoginPage = ({ role }) => {
                         >
                             {loader ? <CircularProgress size={22} color="inherit" /> : `Sign In as ${role}`}
                         </Button>
+
+                        {role === 'Student' ? (
+                            <Typography variant="body2" sx={{ textAlign: 'center', color: 'text.secondary' }}>
+                                New student?{' '}
+                                <Link to="/StudentSignup" style={{ color: 'inherit', fontWeight: 700 }}>
+                                    Sign up
+                                </Link>
+                            </Typography>
+                        ) : role === 'Teacher' ? (
+                            <Typography variant="body2" sx={{ textAlign: 'center', color: 'text.secondary' }}>
+                                Teacher accounts are created by your school administrator.
+                            </Typography>
+                        ) : (
+                            <Typography variant="body2" sx={{ textAlign: 'center', color: 'text.secondary' }}>
+                                Setting up a school?{' '}
+                                <Link to="/Adminregister" style={{ color: 'inherit', fontWeight: 700 }}>
+                                    View controlled onboarding
+                                </Link>
+                            </Typography>
+                        )}
 
                         <Divider sx={{ my: 0.5 }}>
                             <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>

@@ -2,11 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { registerUser } from '../../../redux/userRelated/userHandle';
+import { apiFetch } from '../../../api';
 import Popup from '../../../components/Popup';
 import { underControl } from '../../../redux/userRelated/userSlice';
 import { getAllSclasses } from '../../../redux/sclassRelated/sclassHandle';
 import {
-    Box, Paper, Typography, TextField, Button, Stack, CircularProgress, MenuItem, InputAdornment, IconButton, useTheme, alpha
+    Alert, Box, Paper, Typography, TextField, Button, Stack, CircularProgress, MenuItem, InputAdornment, IconButton, useTheme, alpha
 } from '@mui/material';
 import PersonAddAlt1OutlinedIcon from '@mui/icons-material/PersonAddAlt1Outlined';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -40,6 +41,8 @@ const AddStudent = ({ situation }) => {
     const [showPopup, setShowPopup] = useState(false);
     const [message, setMessage] = useState("");
     const [loader, setLoader] = useState(false);
+    const [signupEmail, setSignupEmail] = useState('');
+    const [enrollingSignup, setEnrollingSignup] = useState(false);
 
     useEffect(() => {
         dispatch(getAllSclasses(adminID, "Sclass"));
@@ -56,6 +59,32 @@ const AddStudent = ({ situation }) => {
         }
         setLoader(true);
         dispatch(registerUser(fields, role));
+    };
+
+    const enrollSignupHandler = async () => {
+        if (!signupEmail.trim() || !sclassName || !rollNum) {
+            setMessage('Enter the student email, choose a class, and enter a roll number.');
+            setShowPopup(true);
+            return;
+        }
+        setEnrollingSignup(true);
+        try {
+            const result = await apiFetch(`${process.env.REACT_APP_BASE_URL}/EnrollStudent`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: signupEmail.trim(), classId: sclassName, rollNum }),
+            });
+            const data = await result.json();
+            if (!result.ok) throw new Error(data.message || `Enrollment failed (HTTP ${result.status}).`);
+            setMessage(data.message || 'Student enrolled. Ask them to sign out and sign in again.');
+            setShowPopup(true);
+            setSignupEmail('');
+        } catch (error) {
+            setMessage(error.message || 'Student enrollment could not be completed.');
+            setShowPopup(true);
+        } finally {
+            setEnrollingSignup(false);
+        }
     };
 
     useEffect(() => {
@@ -191,6 +220,24 @@ const AddStudent = ({ situation }) => {
                         </Button>
                     </Stack>
                 </form>
+                {situation === 'Student' && (
+                    <Stack spacing={1.5} sx={{ mt: 3 }}>
+                        <Alert severity="info">
+                            Students can create an account with their name, email, and password. Enroll that account here after confirming the student’s identity.
+                        </Alert>
+                        <TextField
+                            label="Student sign-up email"
+                            type="email"
+                            fullWidth
+                            value={signupEmail}
+                            onChange={(event) => setSignupEmail(event.target.value)}
+                            autoComplete="email"
+                        />
+                        <Button variant="outlined" onClick={enrollSignupHandler} disabled={enrollingSignup}>
+                            {enrollingSignup ? <CircularProgress size={20} /> : 'Enroll Sign-up in Selected Class'}
+                        </Button>
+                    </Stack>
+                )}
             </Paper>
             <Popup message={message} setShowPopup={setShowPopup} showPopup={showPopup} />
         </Box>

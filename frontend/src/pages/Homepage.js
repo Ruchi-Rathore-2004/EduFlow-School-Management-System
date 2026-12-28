@@ -84,6 +84,14 @@ const Homepage = () => {
                             >
                                 Sign In
                             </Button>
+                            <Button
+                                component={Link}
+                                to="/StudentSignup"
+                                variant="outlined"
+                                sx={{ borderRadius: '10px', fontWeight: 600, px: { xs: 1.25, sm: 2 }, py: 1 }}
+                            >
+                                Sign Up
+                            </Button>
                         </Box>
                     </Box>
                 </Container>
