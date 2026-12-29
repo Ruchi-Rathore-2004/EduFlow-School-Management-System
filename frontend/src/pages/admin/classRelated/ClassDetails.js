@@ -317,7 +317,7 @@ const ClassDetails = () => {
                                     action={
                                         <Button
                                             variant="contained"
-                                            onClick={() => navigate("/Admin/teachers/choosesubject/" + classID)}
+                                            onClick={() => navigate("/Admin/classes/assignteacher/" + classID)}
                                         >
                                             Assign Teacher
                                         </Button>

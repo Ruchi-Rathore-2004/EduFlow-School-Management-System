@@ -14,6 +14,8 @@ const teacherSlice = createSlice({
     reducers: {
         getRequest: (state) => {
             state.loading = true;
+            state.error = null;
+            state.response = null;
         },
         doneSuccess: (state, action) => {
             state.teacherDetails = action.payload;

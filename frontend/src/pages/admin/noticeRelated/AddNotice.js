@@ -39,7 +39,7 @@ const AddNotice = () => {
       navigate('/Admin/notices');
       dispatch(underControl());
     } else if (status === 'error') {
-      setMessage("Network Error");
+      setMessage(typeof error === 'string' ? error : 'Notice creation failed.');
       setShowPopup(true);
       setLoader(false);
     }

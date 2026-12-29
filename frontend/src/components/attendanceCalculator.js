@@ -11,6 +11,7 @@ export const groupAttendanceBySubject = (subjectAttendance) => {
     const attendanceBySubject = {};
 
     subjectAttendance.forEach((attendance) => {
+        if (!attendance?.subName) return;
         const subName = attendance.subName.subName;
         const sessions = attendance.subName.sessions;
         const subId = attendance.subName._id;
@@ -43,6 +44,7 @@ export const calculateOverallAttendancePercentage = (subjectAttendance) => {
     const uniqueSubIds = [];
 
     subjectAttendance.forEach((attendance) => {
+        if (!attendance?.subName) return;
         const subId = attendance.subName._id;
         if (!uniqueSubIds.includes(subId)) {
             const sessions = parseInt(attendance.subName.sessions);

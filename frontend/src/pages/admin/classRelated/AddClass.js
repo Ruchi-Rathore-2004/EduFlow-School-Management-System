@@ -46,7 +46,7 @@ const AddClass = () => {
             setShowPopup(true);
             setLoader(false);
         } else if (status === 'error') {
-            setMessage("Network Error");
+            setMessage(typeof error === 'string' ? error : 'Class creation failed.');
             setShowPopup(true);
             setLoader(false);
         }

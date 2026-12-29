@@ -14,6 +14,8 @@ const studentSlice = createSlice({
     reducers: {
         getRequest: (state) => {
             state.loading = true;
+            state.error = null;
+            state.response = null;
         },
         stuffDone: (state) => {
             state.loading = false;

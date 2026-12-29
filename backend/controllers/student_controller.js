@@ -75,7 +75,7 @@ const studentRegister = async (req, res) => {
         });
 
         if (existingStudent) {
-            res.send({ message: 'Roll Number already exists' });
+            return res.status(409).json({ message: 'Roll number already exists in this class' });
         }
         else {
             const student = new Student({
@@ -150,6 +150,8 @@ const getStudentDetail = async (req, res) => {
             .populate("attendance.subName", "subName sessions");
         if (student) {
             student.password = undefined;
+            student.examResult = student.examResult.filter((result) => result.subName);
+            student.attendance = student.attendance.filter((entry) => entry.subName);
             if (req.authRole === 'Teacher') {
                 student.examResult = student.examResult.filter((result) => String(result.subName?._id || result.subName) === String(req.authUser.teachSubject));
                 student.attendance = student.attendance.filter((entry) => String(entry.subName?._id || entry.subName) === String(req.authUser.teachSubject));

@@ -92,8 +92,8 @@ const AdminRegisterPage = () => {
             setShowPopup(true);
             setLoader(false);
         } else if (status === 'error') {
-            setMessage("Network Error");
-            setInlineError("Network error. Please verify your connection.");
+            setMessage(typeof error === 'string' ? error : 'Admin registration failed.');
+            setInlineError(typeof error === 'string' ? error : 'Admin registration failed.');
             setShowPopup(true);
             setLoader(false);
         }

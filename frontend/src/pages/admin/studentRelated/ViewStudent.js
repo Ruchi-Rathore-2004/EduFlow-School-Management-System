@@ -4,7 +4,7 @@ import { getUserDetails } from '../../../redux/userRelated/userHandle';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getSubjectList } from '../../../redux/sclassRelated/sclassHandle';
 import {
-    Box, Button, Collapse, IconButton, Table, TableBody, TableHead, Typography,
+    Alert, Box, Button, Collapse, IconButton, Table, TableBody, TableHead, Typography,
     Tab, Paper, Grid, Chip, ToggleButtonGroup, ToggleButton, Avatar, Divider, Stack, Tooltip, useTheme, alpha
 } from '@mui/material';
 import TabContext from '@mui/lab/TabContext';
@@ -150,6 +150,8 @@ const ViewStudent = () => {
 
             {loading ? (
                 <LoadingState message="Loading student profile..." />
+            ) : error || response ? (
+                <Alert severity="error" sx={{ m: 3 }}>{typeof error === 'string' ? error : typeof response === 'string' ? response : 'Student details could not be loaded.'}</Alert>
             ) : (
                 <Paper
                     elevation={0}

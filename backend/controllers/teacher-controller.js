@@ -43,20 +43,24 @@ const getPendingTeachers = async (req, res) => {
 const enrollPendingTeacher = async (req, res) => {
     try {
         const [teacher, subject] = await Promise.all([
-            Teacher.findOne({ _id: req.body.teacherId, school: req.authUser._id, registrationStatus: 'pending' }),
+            Teacher.findOne({ _id: req.body.teacherId, school: req.authUser._id }),
             Subject.findOne({ _id: req.body.teachSubject, school: req.authUser._id }),
         ]);
-        if (!teacher) return res.status(404).json({ message: 'Pending teacher account was not found for this school' });
+        if (!teacher) return res.status(404).json({ message: 'Teacher account was not found for this school' });
         if (!subject || String(subject.sclassName) !== String(req.body.teachSclass)) {
             return res.status(400).json({ message: 'Select a subject belonging to the assigned class' });
         }
-        if (subject.teacher) return res.status(409).json({ message: 'This subject already has an assigned teacher' });
+        if (subject.teacher && String(subject.teacher) !== String(teacher._id)) return res.status(409).json({ message: 'This subject already has an assigned teacher' });
+        const previousSubjectId = teacher.teachSubject ? String(teacher.teachSubject) : '';
         teacher.teachSubject = subject._id;
         teacher.teachSclass = subject.sclassName;
         teacher.registrationStatus = 'active';
         await teacher.save();
+        if (previousSubjectId && previousSubjectId !== String(subject._id)) {
+            await Subject.updateOne({ _id: previousSubjectId, teacher: teacher._id }, { $unset: { teacher: 1 } });
+        }
         await Subject.findByIdAndUpdate(subject._id, { teacher: teacher._id });
-        return res.json({ message: 'Teacher account activated and assigned successfully. Ask the teacher to sign out and sign in again.' });
+        return res.json({ message: 'Teacher assigned successfully. Ask the teacher to sign out and sign in again.' });
     } catch (_error) {
         return res.status(500).json({ message: 'Teacher enrollment could not be completed' });
     }
@@ -74,7 +78,7 @@ const teacherRegister = async (req, res) => {
         const existingTeacherByEmail = await Teacher.findOne({ email: req.body.email });
 
         if (existingTeacherByEmail) {
-            res.send({ message: 'Email already exists' });
+            return res.status(409).json({ message: 'An account with this email already exists' });
         }
         else {
             let result = await teacher.save();
@@ -83,6 +87,7 @@ const teacherRegister = async (req, res) => {
             res.send(result);
         }
     } catch (err) {
+        if (err?.code === 11000) return res.status(409).json({ message: 'An account with this email already exists' });
         res.status(500).json({ message: 'Internal server error' });
     }
 };

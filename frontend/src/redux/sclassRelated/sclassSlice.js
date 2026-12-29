@@ -19,9 +19,13 @@ const sclassSlice = createSlice({
     reducers: {
         getRequest: (state) => {
             state.loading = true;
+            state.error = null;
+            state.response = null;
+            state.getresponse = null;
         },
         getSubDetailsRequest: (state) => {
             state.subloading = true;
+            state.error = null;
         },
         getSuccess: (state, action) => {
             state.sclassesList = action.payload;

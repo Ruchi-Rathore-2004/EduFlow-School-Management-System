@@ -5,6 +5,7 @@ import { registerUser } from '../../../redux/userRelated/userHandle';
 import { apiFetch } from '../../../api';
 import Popup from '../../../components/Popup';
 import { underControl } from '../../../redux/userRelated/userSlice';
+import { apiResponseErrorMessage } from '../../../utils/apiError';
 import { getAllSclasses } from '../../../redux/sclassRelated/sclassHandle';
 import {
     Alert, Box, Paper, Typography, TextField, Button, Stack, CircularProgress, MenuItem, InputAdornment, IconButton, useTheme, alpha
@@ -74,8 +75,11 @@ const AddStudent = ({ situation }) => {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email: signupEmail.trim(), classId: sclassName, rollNum }),
             });
-            const data = await result.json();
-            if (!result.ok) throw new Error(data.message || `Enrollment failed (HTTP ${result.status}).`);
+            const responseText = await result.text();
+            let data;
+            try { data = responseText ? JSON.parse(responseText) : null; } catch (_error) { data = responseText; }
+            if (!result.ok) throw new Error(apiResponseErrorMessage(data, result.status, 'Student enrollment failed.'));
+            if (!data || typeof data !== 'object') throw new Error(apiResponseErrorMessage(data, result.status, 'Student enrollment returned an unexpected API response.'));
             setMessage(data.message || 'Student enrolled. Ask them to sign out and sign in again.');
             setShowPopup(true);
             setSignupEmail('');
@@ -96,7 +100,7 @@ const AddStudent = ({ situation }) => {
             setShowPopup(true);
             setLoader(false);
         } else if (status === 'error') {
-            setMessage("Network Error");
+            setMessage(typeof error === 'string' ? error : "Student registration failed.");
             setShowPopup(true);
             setLoader(false);
         }

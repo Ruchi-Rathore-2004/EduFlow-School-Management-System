@@ -5,7 +5,7 @@ import { getUserDetails } from '../../../redux/userRelated/userHandle';
 import { getSubjectList } from '../../../redux/sclassRelated/sclassHandle';
 import { updateStudentFields } from '../../../redux/studentRelated/studentHandle';
 import {
-    Box, Typography, Stack, TextField, CircularProgress, MenuItem, Paper, Button, Chip, useTheme, alpha
+    Alert, Box, Typography, Stack, TextField, CircularProgress, MenuItem, Paper, Button, Chip, useTheme, alpha
 } from '@mui/material';
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -16,7 +16,7 @@ const StudentAttendance = ({ situation }) => {
     const theme = useTheme();
     const navigate = useNavigate();
     const dispatch = useDispatch();
-    const { currentUser, userDetails, loading } = useSelector((state) => state.user);
+    const { currentUser, userDetails, loading, error: userError, response: userResponse } = useSelector((state) => state.user);
     const { subjectsList } = useSelector((state) => state.sclass);
     const { response, error, statestatus } = useSelector((state) => state.student);
     const params = useParams();
@@ -69,7 +69,7 @@ const StudentAttendance = ({ situation }) => {
         } else if (error) {
             setLoader(false);
             setShowPopup(true);
-            setMessage("Network error while recording attendance.");
+                setMessage(typeof error === 'string' ? error : 'Attendance could not be saved.');
         } else if (statestatus === "added") {
             setLoader(false);
             setShowPopup(true);
@@ -81,6 +81,8 @@ const StudentAttendance = ({ situation }) => {
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
             {loading ? (
                 <LoadingState message="Loading student details..." />
+            ) : userError || userResponse ? (
+                <Alert severity="error" sx={{ width: '100%', maxWidth: 620 }}>{typeof userError === 'string' ? userError : typeof userResponse === 'string' ? userResponse : 'Student details could not be loaded.'}</Alert>
             ) : (
                 <Paper
                     elevation={0}

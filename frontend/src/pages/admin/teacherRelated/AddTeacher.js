@@ -12,6 +12,7 @@ import SupervisorAccountOutlinedIcon from '@mui/icons-material/SupervisorAccount
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { Visibility, VisibilityOff } from '@mui/icons-material';
 import { apiFetch } from '../../../api';
+import { apiResponseErrorMessage } from '../../../utils/apiError';
 
 const AddTeacher = () => {
   const theme = useTheme();
@@ -37,9 +38,12 @@ const AddTeacher = () => {
     let active = true;
     apiFetch(`${process.env.REACT_APP_BASE_URL}/PendingTeachers`)
       .then(async (result) => {
-        const data = await result.json();
-        if (!result.ok) throw new Error(data.message || 'Pending teacher accounts could not be loaded');
-        if (active) setPendingTeachers(Array.isArray(data) ? data : []);
+        const responseText = await result.text();
+        let data;
+        try { data = responseText ? JSON.parse(responseText) : null; } catch (_error) { data = responseText; }
+        if (!result.ok) throw new Error(apiResponseErrorMessage(data, result.status, 'Pending teacher accounts could not be loaded.'));
+        if (!Array.isArray(data)) throw new Error(apiResponseErrorMessage(data, result.status, 'Pending teacher accounts returned an unexpected API response.'));
+        if (active) setPendingTeachers(data);
       })
       .catch((requestError) => { if (active) setEnrollmentMessage(requestError.message); })
       .finally(() => { if (active) setPendingLoading(false); });
@@ -55,8 +59,11 @@ const AddTeacher = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ teacherId, teachSubject, teachSclass }),
       });
-      const data = await result.json();
-      if (!result.ok) throw new Error(data.message || 'Teacher assignment failed');
+      const responseText = await result.text();
+      let data;
+      try { data = responseText ? JSON.parse(responseText) : null; } catch (_error) { data = responseText; }
+      if (!result.ok) throw new Error(apiResponseErrorMessage(data, result.status, 'Teacher assignment failed.'));
+      if (!data || typeof data !== 'object') throw new Error(apiResponseErrorMessage(data, result.status, 'Teacher assignment returned an unexpected API response.'));
       setPendingTeachers((teachers) => teachers.filter((teacher) => teacher._id !== teacherId));
       setEnrollmentMessage(data.message || 'Teacher assigned successfully');
     } catch (requestError) {
@@ -97,7 +104,7 @@ const AddTeacher = () => {
       setShowPopup(true);
       setLoader(false);
     } else if (status === 'error') {
-      setMessage("Network Error");
+      setMessage(typeof error === 'string' ? error : "Teacher registration failed.");
       setShowPopup(true);
       setLoader(false);
     }

@@ -96,6 +96,8 @@ const userSlice = createSlice({
 
         getRequest: (state) => {
             state.loading = true;
+            state.error = null;
+            state.response = null;
         },
         getFailed: (state, action) => {
             state.response = action.payload;

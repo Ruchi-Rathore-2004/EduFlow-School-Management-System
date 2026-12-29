@@ -68,7 +68,7 @@ const StudentExamMarks = ({ situation }) => {
         } else if (error) {
             setLoader(false);
             setShowPopup(true);
-            setMessage("Network error while saving marks.");
+            setMessage(typeof error === 'string' ? error : 'Exam marks could not be saved.');
         } else if (statestatus === "added") {
             setLoader(false);
             setShowPopup(true);

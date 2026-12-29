@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Box, Table, TableBody, TableContainer, TableHead, Paper, Button, CircularProgress, useTheme } from '@mui/material';
+import { Alert, Box, Table, TableBody, TableContainer, TableHead, Paper, Button, CircularProgress, useTheme } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getTeacherFreeClassSubjects } from '../../../redux/sclassRelated/sclassHandle';
 import { updateTeachSubject } from '../../../redux/teacherRelated/teacherHandle';
@@ -36,14 +36,11 @@ const ChooseSubject = ({ situation }) => {
         }
     }, [situation, params, dispatch]);
 
-    if (error) {
-        console.log(error);
-    }
-
-    const updateSubjectHandler = (teacherId, teachSubject) => {
+    const updateSubjectHandler = async (teacherId, teachSubject) => {
         setLoader(true);
-        dispatch(updateTeachSubject(teacherId, teachSubject));
-        navigate("/Admin/teachers");
+        const assigned = await dispatch(updateTeachSubject(teacherId, teachSubject));
+        if (assigned) navigate("/Admin/teachers");
+        else setLoader(false);
     };
 
     return (
@@ -54,6 +51,8 @@ const ChooseSubject = ({ situation }) => {
                 subtitle="Choose an unassigned subject for this faculty member."
                 icon={<MenuBookOutlinedIcon />}
             />
+
+            {error && <Alert severity="error" sx={{ mb: 2 }}>{typeof error === 'string' ? error : 'Teacher subjects could not be loaded.'}</Alert>}
 
             {loading ? (
                 <LoadingState variant="table" rows={4} />
